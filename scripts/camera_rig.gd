@@ -22,12 +22,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		dragging = event.pressed
 	if event is InputEventMouseMotion and dragging and mode == 2:
-		orbit_yaw -= event.relative.x * 0.005
-		orbit_pitch = clampf(orbit_pitch - event.relative.y * 0.004, -1.1, 0.35)
+		_apply_orbit_drag(event.relative)
+	if event is InputEventScreenDrag and mode == 2:
+		_apply_orbit_drag(event.relative)
+	if event is InputEventMagnifyGesture and mode == 2:
+		orbit_distance = clampf(orbit_distance / event.factor, 3.0, 22.0)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 		orbit_distance = maxf(3.0, orbit_distance - 0.7)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		orbit_distance = minf(18.0, orbit_distance + 0.7)
+
+func _apply_orbit_drag(relative: Vector2) -> void:
+	orbit_yaw -= relative.x * 0.005
+	orbit_pitch = clampf(orbit_pitch - relative.y * 0.004, -1.1, 0.35)
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(target) or camera == null:
