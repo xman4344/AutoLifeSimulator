@@ -4,12 +4,14 @@ extends Node3D
 var vehicle: VehicleBody3D
 var camera_rig: Node3D
 var speed_label: Label
+var race_label: Label
 
 func _ready() -> void:
 	_build_world()
 	_build_vehicle()
 	_build_camera()
 	_build_hud()
+	_build_time_trial()
 
 func _build_world() -> void:
 	var environment := WorldEnvironment.new()
@@ -145,6 +147,10 @@ func _build_hud() -> void:
 	speed_label.text = "0 km/h"
 	speed_label.add_theme_font_size_override("font_size", 24)
 	column.add_child(speed_label)
+	race_label = Label.new()
+	race_label.text = "TIME TRIAL  •  Gate 1/4"
+	race_label.add_theme_font_size_override("font_size", 15)
+	column.add_child(race_label)
 	var help := Label.new()
 	help.text = "WASD / arrows: drive   C: camera   R: reset"
 	column.add_child(help)
@@ -161,6 +167,24 @@ func _build_hud() -> void:
 	_add_touch_button(controls, "▲", "accelerate")
 	_add_touch_button(controls, "▼", "brake")
 	_add_touch_button(controls, "▶", "steer_right")
+
+func _build_time_trial() -> void:
+	var race_manager := Node.new()
+	race_manager.name = "TimeTrial"
+	race_manager.set_script(load("res://scripts/time_trial.gd"))
+	add_child(race_manager)
+	var gate_positions: Array[Vector3] = [
+		Vector3(0, 0, -15),
+		Vector3(0, 0, -32),
+		Vector3(0, 0, -49),
+		Vector3(0, 0, -66)
+	]
+	race_manager.call("configure", self, vehicle, gate_positions)
+	race_manager.connect("status_changed", Callable(self, "_on_race_status_changed"))
+
+func _on_race_status_changed(message: String) -> void:
+	if is_instance_valid(race_label):
+		race_label.text = message
 
 func _add_touch_button(parent: HBoxContainer, caption: String, action: String) -> void:
 	var button := Button.new()
