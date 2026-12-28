@@ -96,10 +96,10 @@ func _build_vehicle() -> void:
 	cabin.material_override = glass_mat
 	vehicle.add_child(cabin)
 
-	_add_wheel(Vector3(-0.98, 0.0, 1.35), true, false)
-	_add_wheel(Vector3(0.98, 0.0, 1.35), true, false)
-	_add_wheel(Vector3(-0.98, 0.0, -1.35), false, true)
-	_add_wheel(Vector3(0.98, 0.0, -1.35), false, true)
+	_add_wheel(Vector3(-0.98, 0.0, -1.35), true, false)
+	_add_wheel(Vector3(0.98, 0.0, -1.35), true, false)
+	_add_wheel(Vector3(-0.98, 0.0, 1.35), false, true)
+	_add_wheel(Vector3(0.98, 0.0, 1.35), false, true)
 
 func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	var wheel := VehicleWheel3D.new()
