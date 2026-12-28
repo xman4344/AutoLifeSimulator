@@ -51,6 +51,9 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
+      - name: Prepare export directory
+        run: mkdir -p build
+
       - name: Export Android debug APK
         uses: firebelley/godot-export@v8.0.0
         with:
