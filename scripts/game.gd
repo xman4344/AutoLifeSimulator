@@ -23,9 +23,11 @@ var automatic_gear: int = 1
 var manual_mode: bool = false
 var manual_gear: int = 1
 var engine_rpm: float = 0.0
+var engine_temperature_c: float = 90.0
 var engine_running: bool = false
 var engine_button: Button
 var engine_rpm_label: Label
+var temperature_label: Label
 var fuel_label: Label
 var refuel_button: Button
 var fuel_liters: float = 42.0
@@ -246,6 +248,9 @@ func _build_hud() -> void:
 	engine_rpm_label = Label.new()
 	engine_rpm_label.text = "RPM: 850"
 	column.add_child(engine_rpm_label)
+	temperature_label = Label.new()
+	temperature_label.text = "Engine: 90°C"
+	column.add_child(temperature_label)
 	fuel_label = Label.new()
 	fuel_label.text = "Fuel: 42.0 / 55 L"
 	column.add_child(fuel_label)
@@ -478,6 +483,22 @@ func _update_vehicle_damage_effects() -> void:
 			wheel.suspension_stiffness = lerpf(10.0, 28.0, suspension_health)
 			wheel.suspension_max_force = lerpf(2400.0, 6000.0, suspension_health)
 
+func _update_engine_temperature(delta: float, throttle: float, speed_kmh: float) -> void:
+	var radiator_health := service_system.get_component_condition("radiator") / 100.0
+	var airflow := clampf(speed_kmh / 100.0, 0.0, 1.0)
+	var heating_rate := (0.08 + throttle * 0.30) if engine_running else 0.0
+	var cooling_rate := (0.08 + airflow * 0.42) * maxf(0.10, radiator_health) if engine_running else (0.18 + airflow * 0.30)
+	engine_temperature_c = clampf(engine_temperature_c + (heating_rate - cooling_rate) * delta, 20.0, 160.0)
+	if engine_running and engine_temperature_c >= 140.0:
+		engine_running = false
+		engine_rpm = 0.0
+		_update_engine_button()
+		if is_instance_valid(race_label):
+			race_label.text = "Engine stopped — overheating"
+			_save_game_state()
+	if is_instance_valid(temperature_label):
+		temperature_label.text = "Engine: %d°C" % roundi(engine_temperature_c)
+
 func _toggle_engine() -> void:
 	if not is_driving or not is_instance_valid(vehicle):
 		return
@@ -581,6 +602,7 @@ func _save_game_state() -> void:
 	config.set_value("vehicle", "rotation", vehicle.global_rotation)
 	config.set_value("vehicle", "fuel_liters", fuel_liters)
 	config.set_value("vehicle", "engine_running", engine_running)
+	config.set_value("vehicle", "engine_temperature_c", engine_temperature_c)
 	config.set_value("vehicle", "components", service_system.components.duplicate(true))
 	config.set_value("vehicle", "tools", service_system.tools.duplicate(true))
 	var error := config.save(SAVE_PATH)
@@ -611,6 +633,7 @@ func _load_game_state() -> void:
 	# Always resume with the engine safely off, regardless of its previous state.
 	engine_running = false
 	engine_rpm = 0.0
+	engine_temperature_c = clampf(float(config.get_value("vehicle", "engine_temperature_c", 90.0)), 20.0, 160.0)
 	_update_engine_button()
 	var saved_player_position: Variant = config.get_value("player", "position", player.global_position)
 	var saved_player_rotation: Variant = config.get_value("player", "rotation", player.global_rotation)
@@ -767,6 +790,7 @@ func _physics_process(_delta: float) -> void:
 	var engine_health := service_system.get_component_condition("engine") / 100.0
 	var steering_health := service_system.get_component_condition("steering") / 100.0
 	var speed_kmh := vehicle.linear_velocity.length() * 3.6
+	_update_engine_temperature(_delta, throttle, speed_kmh)
 	if engine_running:
 		_update_fuel(_delta, throttle, speed_kmh)
 	if refuel_button != null:
@@ -797,7 +821,8 @@ func _physics_process(_delta: float) -> void:
 	var target_rpm := maxf(coupled_rpm, throttle_rpm) if engine_running else 0.0
 	engine_rpm = move_toward(engine_rpm, clampf(target_rpm, 0.0, 6500.0), 5200.0 * _delta)
 	# Manual mode uses direct up/down shifts; no clutch button or pedal.
-	vehicle.engine_force = throttle * drive_force * engine_health * direction_sign if braking < 0.05 and fuel_liters > 0.0 and engine_running else 0.0
+	var overheat_factor := clampf(1.0 - maxf(0.0, engine_temperature_c - 110.0) / 45.0, 0.20, 1.0)
+	vehicle.engine_force = throttle * drive_force * engine_health * overheat_factor * direction_sign if braking < 0.05 and fuel_liters > 0.0 and engine_running else 0.0
 	engine_rpm_label.text = "RPM: %d" % roundi(engine_rpm)
 	vehicle.brake = braking * 38.0
 	if Input.is_action_just_pressed("reset_vehicle"):
