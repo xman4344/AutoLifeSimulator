@@ -17,7 +17,9 @@ var reverse_mode: bool = false
 var automatic_gear: int = 1
 var manual_mode: bool = false
 var manual_gear: int = 1
-var engine_rpm: float = 850.0
+var engine_rpm: float = 0.0
+var engine_running: bool = false
+var engine_button: Button
 var engine_rpm_label: Label
 var fuel_label: Label
 var refuel_button: Button
@@ -223,6 +225,11 @@ func _build_hud() -> void:
 	refuel_button.visible = false
 	refuel_button.pressed.connect(_refuel_vehicle)
 	column.add_child(refuel_button)
+	engine_button = Button.new()
+	engine_button.text = "Engine: OFF"
+	engine_button.visible = false
+	engine_button.pressed.connect(_toggle_engine)
+	column.add_child(engine_button)
 	race_label = Label.new()
 	race_label.text = "TIME TRIAL  •  Gate 1/4"
 	race_label.add_theme_font_size_override("font_size", 15)
@@ -354,6 +361,8 @@ func _toggle_vehicle() -> void:
 		driving_controls.visible = true
 		on_foot_controls.visible = false
 		virtual_joystick.visible = false
+		engine_button.visible = true
+		_update_engine_button()
 	else:
 		if vehicle.linear_velocity.length() > 1.5:
 			race_label.text = "Stop the vehicle before getting out"
@@ -376,7 +385,32 @@ func _toggle_vehicle() -> void:
 		driving_controls.visible = false
 		on_foot_controls.visible = true
 		virtual_joystick.visible = true
+		engine_button.visible = false
 		_save_game_state()
+
+func _toggle_engine() -> void:
+	if not is_driving or not is_instance_valid(vehicle):
+		return
+	if engine_running:
+		engine_running = false
+		engine_rpm = 0.0
+		race_label.text = "Engine stopped"
+	else:
+		if fuel_liters <= 0.0:
+			race_label.text = "Cannot start — fuel tank is empty"
+			return
+		if vehicle.linear_velocity.length() > 1.5:
+			race_label.text = "Stop the vehicle before starting the engine"
+			return
+		engine_running = true
+		engine_rpm = 850.0
+		race_label.text = "Engine started"
+	_update_engine_button()
+	_save_game_state()
+
+func _update_engine_button() -> void:
+	if is_instance_valid(engine_button):
+		engine_button.text = "Engine: ON" if engine_running else "Engine: OFF"
 
 func _toggle_transmission_mode() -> void:
 	if not is_driving:
@@ -456,6 +490,7 @@ func _save_game_state() -> void:
 	config.set_value("vehicle", "position", vehicle.global_position)
 	config.set_value("vehicle", "rotation", vehicle.global_rotation)
 	config.set_value("vehicle", "fuel_liters", fuel_liters)
+	config.set_value("vehicle", "engine_running", engine_running)
 	config.set_value("vehicle", "components", service_system.components.duplicate(true))
 	config.set_value("vehicle", "tools", service_system.tools.duplicate(true))
 	var error := config.save(SAVE_PATH)
@@ -483,6 +518,10 @@ func _load_game_state() -> void:
 	vehicle.linear_velocity = Vector3.ZERO
 	vehicle.angular_velocity = Vector3.ZERO
 	fuel_liters = clampf(float(config.get_value("vehicle", "fuel_liters", fuel_liters)), 0.0, FUEL_CAPACITY_L)
+	# Always resume with the engine safely off, regardless of its previous state.
+	engine_running = false
+	engine_rpm = 0.0
+	_update_engine_button()
 	var saved_player_position: Variant = config.get_value("player", "position", player.global_position)
 	var saved_player_rotation: Variant = config.get_value("player", "rotation", player.global_rotation)
 	if saved_player_position is Vector3:
@@ -607,6 +646,8 @@ func _physics_process(_delta: float) -> void:
 		_toggle_vehicle()
 	if Input.is_action_just_pressed("camera_next"):
 		camera_rig.next_mode()
+	if Input.is_action_just_pressed("engine_toggle"):
+		_toggle_engine()
 	if Input.is_action_just_pressed("gear_reverse"):
 		_toggle_reverse()
 	if Input.is_action_just_pressed("gear_up"):
@@ -626,7 +667,8 @@ func _physics_process(_delta: float) -> void:
 	var engine_health := service_system.get_component_condition("engine") / 100.0
 	var steering_health := service_system.get_component_condition("steering") / 100.0
 	var speed_kmh := vehicle.linear_velocity.length() * 3.6
-	_update_fuel(_delta, throttle, speed_kmh)
+	if engine_running:
+		_update_fuel(_delta, throttle, speed_kmh)
 	if refuel_button != null:
 		refuel_button.visible = vehicle.global_position.distance_to(fuel_station_position) <= 7.0 and vehicle.linear_velocity.length() <= 0.5 and fuel_liters < FUEL_CAPACITY_L
 	if not manual_mode:
@@ -652,10 +694,10 @@ func _physics_process(_delta: float) -> void:
 	var ratio := float(gear_force_factors[selected_gear - 1]) * 3.2
 	var coupled_rpm := maxf(850.0, wheel_rpm * ratio)
 	var throttle_rpm := 850.0 + throttle * 900.0
-	var target_rpm := maxf(coupled_rpm, throttle_rpm)
-	engine_rpm = move_toward(engine_rpm, clampf(target_rpm, 850.0, 6500.0), 5200.0 * _delta)
+	var target_rpm := maxf(coupled_rpm, throttle_rpm) if engine_running else 0.0
+	engine_rpm = move_toward(engine_rpm, clampf(target_rpm, 0.0, 6500.0), 5200.0 * _delta)
 	# Manual mode uses direct up/down shifts; no clutch button or pedal.
-	vehicle.engine_force = throttle * drive_force * engine_health * direction_sign if braking < 0.05 and fuel_liters > 0.0 else 0.0
+	vehicle.engine_force = throttle * drive_force * engine_health * direction_sign if braking < 0.05 and fuel_liters > 0.0 and engine_running else 0.0
 	engine_rpm_label.text = "RPM: %d" % roundi(engine_rpm)
 	vehicle.brake = braking * 38.0
 	if Input.is_action_just_pressed("reset_vehicle"):
