@@ -512,10 +512,23 @@ func _physics_process(_delta: float) -> void:
 	)
 	# Four forward ratios reduce wheel force as speed increases.
 	var gear_force_factors := [1.0, 0.76, 0.57, 0.43]
-	var drive_force := 700.0 if reverse_mode else 1250.0 * float(gear_force_factors[automatic_gear - 1])
+	var selected_gear := manual_gear if manual_mode else automatic_gear
+	var drive_force := 700.0 if reverse_mode else 1250.0 * float(gear_force_factors[selected_gear - 1])
 	var direction_sign := -1.0 if reverse_mode else 1.0
-	# Brake input takes priority over throttle; reverse is selected separately at a stop.
-	vehicle.engine_force = throttle * drive_force * engine_health * direction_sign if braking < 0.05 else 0.0
+	var clutch_pressed := Input.is_action_pressed("clutch")
+	var target_clutch_engagement := 0.0 if manual_mode and clutch_pressed else 1.0
+	clutch_engagement = move_toward(clutch_engagement, target_clutch_engagement, 2.8 * _delta)
+	# Arcade RPM estimate from road speed, selected ratio and throttle.
+	var wheel_rpm := (vehicle.linear_velocity.length() / (TAU * 0.38)) * 60.0
+	var ratio := float(gear_force_factors[selected_gear - 1]) * 3.2
+	var coupled_rpm := maxf(850.0, wheel_rpm * ratio)
+	var free_rev_rpm := 850.0 + throttle * 5000.0
+	var target_rpm := lerpf(coupled_rpm, free_rev_rpm, 1.0 - clutch_engagement)
+	engine_rpm = move_toward(engine_rpm, clampf(target_rpm, 850.0, 6500.0), 5200.0 * _delta)
+	# Clutch engagement progressively transfers torque in manual mode.
+	var clutch_factor := clutch_engagement if manual_mode else 1.0
+	vehicle.engine_force = throttle * drive_force * engine_health * direction_sign * clutch_factor if braking < 0.05 else 0.0
+	engine_rpm_label.text = "RPM: %d" % roundi(engine_rpm)
 	vehicle.brake = braking * 38.0
 	if Input.is_action_just_pressed("reset_vehicle"):
 		vehicle.global_position = Vector3(14.0, 0.62, 7.5)
