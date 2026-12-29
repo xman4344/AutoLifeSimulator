@@ -8,6 +8,7 @@ This branch adds the first on-foot player-controller foundation to the existing 
 - Walk and run movement with gravity and turning.
 - A virtual touch joystick for on-foot movement.
 - A hold-to-run touch button.
+- A procedural starter home, driveway and open-front garage, with the player and starter vehicle positioned at the garage.
 - Enter/exit vehicle interaction when the player is within 4.5 metres.
 - Camera target switching between the player and the existing vehicle.
 - Separate on-foot and driving touch-control groups.
@@ -23,6 +24,7 @@ This branch adds the first on-foot player-controller foundation to the existing 
 - No walk/run animations, interaction animation, doors, collision-aware vehicle entry, NPCs, town assets, combat, weapons, save/load, or persistence are included.
 - The player currently moves on world X/Z axes; camera-relative movement is a later refinement.
 - Vehicle entry uses a distance check and does not yet verify door clearance or vehicle speed.
+- The roadside scene now includes procedural hills, trees, street lamps, a fuel-stop structure, road signs, a starter house, driveway and open-front garage. These are primitive-mesh blockouts, not final art assets.
 - No Godot editor/runtime validation, Android device test, or APK export has been performed in this environment. Import and runtime testing are required before treating this feature as working.
 
 ## Verification status
