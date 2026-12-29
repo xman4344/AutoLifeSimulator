@@ -6,6 +6,7 @@ class_name PlayerCharacter
 @export var run_speed: float = 6.5
 @export var acceleration: float = 18.0
 @export var turn_speed: float = 10.0
+@export var movement_camera: Camera3D
 
 var move_input: Vector2 = Vector2.ZERO
 var running: bool = false
@@ -55,6 +56,15 @@ func _physics_process(delta: float) -> void:
 		input_vector = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	input_vector = input_vector.limit_length(1.0)
 	var direction := Vector3(input_vector.x, 0.0, input_vector.y)
+	if is_instance_valid(movement_camera):
+		var camera_forward := -movement_camera.global_transform.basis.z
+		camera_forward.y = 0.0
+		camera_forward = camera_forward.normalized()
+		var camera_right := movement_camera.global_transform.basis.x
+		camera_right.y = 0.0
+		camera_right = camera_right.normalized()
+		direction = camera_right * input_vector.x - camera_forward * input_vector.y
+		direction = direction.limit_length(1.0)
 	var speed := run_speed if running or Input.is_action_pressed("run") else walk_speed
 	var target_velocity := direction * speed
 	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
