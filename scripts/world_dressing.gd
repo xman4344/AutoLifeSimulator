@@ -143,6 +143,8 @@ func _build_home_area() -> void:
 	var garage := Node3D.new()
 	garage.name = "PlayerGarage"
 	garage.position = Vector3(14.0, 0.0, 7.5)
+	# Rotate the open face toward the driveway and road (negative world X).
+	garage.rotation.y = PI / 2.0
 	home.add_child(garage)
 	_solid_box(garage, Vector3(-3.0, 1.55, 0), Vector3(0.35, 3.1, 7.0), Color(0.66, 0.68, 0.65))
 	_solid_box(garage, Vector3(3.0, 1.55, 0), Vector3(0.35, 3.1, 7.0), Color(0.66, 0.68, 0.65))
