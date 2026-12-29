@@ -395,9 +395,19 @@ func _physics_process(_delta: float) -> void:
 	var steering_input := Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
 	var engine_health := service_system.get_component_condition("engine") / 100.0
 	var steering_health := service_system.get_component_condition("steering") / 100.0
-	vehicle.engine_force = throttle * 1250.0 * engine_health
-	vehicle.brake = braking * 45.0
-	vehicle.steering = move_toward(vehicle.steering, steering_input * 0.42 * steering_health, 1.8 * get_physics_process_delta_time())
+	var speed_kmh := vehicle.linear_velocity.length() * 3.6
+	# Reduce steering lock progressively as speed rises to avoid twitchy high-speed input.
+	var speed_steering_factor := lerpf(1.0, 0.42, clampf(speed_kmh / 120.0, 0.0, 1.0))
+	var steering_limit := 0.42 * steering_health * speed_steering_factor
+	var steering_response := 3.2 if absf(steering_input) > 0.01 else 4.2
+	vehicle.steering = move_toward(
+		vehicle.steering,
+		steering_input * steering_limit,
+		steering_response * get_physics_process_delta_time()
+	)
+	# Brake input takes priority over throttle; do not drive against the brakes.
+	vehicle.engine_force = throttle * 1250.0 * engine_health if braking < 0.05 else 0.0
+	vehicle.brake = braking * 38.0
 	if Input.is_action_just_pressed("reset_vehicle"):
 		vehicle.global_position = Vector3(14.0, 0.62, 7.5)
 		vehicle.rotation = Vector3(0.0, PI / 2.0, 0.0)
