@@ -75,7 +75,7 @@ gear_reverse={
 }
 gear_up={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":69)]
+"events": [Object(InputEventKey,"physical_keycode":70)]
 }
 gear_down={
 "deadzone": 0.2,
