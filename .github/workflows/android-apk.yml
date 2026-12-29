@@ -2,7 +2,9 @@ name: Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, gpt/player-controller-foundation]
+  pull_request:
+    branches: [gpt/vehicle-service-foundation]
   workflow_dispatch:
 
 permissions:
@@ -51,8 +53,52 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
+      - name: Install Godot 4.4.1 for headless validation
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3 \
+            -o "$RUNNER_TEMP/godot/godot.zip" \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -o "$RUNNER_TEMP/godot/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot" -maxdepth 1 -type f -name 'Godot_v4.4.1-stable_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          ln -sf "$GODOT_BIN" "$RUNNER_TEMP/godot/godot"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+
+      - name: Import project and validate GDScript
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --version
+          godot --headless --editor --path . --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          if grep -q "SCRIPT ERROR:" "$RUNNER_TEMP/godot-import.log"; then
+            echo "GDScript errors were reported during project import."
+            exit 1
+          fi
+          godot --headless --path . --quit-after 10 2>&1 | tee "$RUNNER_TEMP/godot-run.log"
+          if grep -q "SCRIPT ERROR:" "$RUNNER_TEMP/godot-run.log"; then
+            echo "GDScript errors were reported during headless startup."
+            exit 1
+          fi
+
       - name: Prepare export directory
         run: mkdir -p build
+
+      - name: Diagnose Android export configuration
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "Godot editor settings:"
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+          echo "Android SDK tools:"
+          command -v adb || true
+          command -v apksigner || true
+          command -v zipalign || true
+          godot --headless --path . --verbose --export-debug "Android" "$RUNNER_TEMP/AutoLifeSimulator-diagnostic.apk" 2>&1 | tee "$RUNNER_TEMP/android-export-diagnostic.log"
 
       - name: Export Android debug APK
         uses: firebelley/godot-export@v8.0.0
