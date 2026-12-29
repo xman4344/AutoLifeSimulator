@@ -4,11 +4,14 @@ An open-source Android-first vehicle driving simulator prototype built with **Go
 
 ## Current prototype
 
-- A simple 3D practice road and a physics-based drivable car.
+- A procedural low-poly classic Mercedes-Benz W123-inspired sedan visual.
+- Godot VehicleBody3D chassis with front steering and rear-wheel traction.
 - Third-person chase camera, first-person camera, and free orbit camera.
 - Keyboard controls for desktop testing.
 - On-screen touch controls for Android.
-- Speed display and vehicle reset.
+- Speed display, vehicle reset, and a four-checkpoint time trial.
+
+The W123 model is an original procedural approximation for the prototype, not an official Mercedes-Benz CAD model or licensed asset.
 
 ## Controls
 
@@ -20,7 +23,6 @@ An open-source Android-first vehicle driving simulator prototype built with **Go
 | Steer right | D / Right | ▶ |
 | Change camera | C | Change camera button |
 | Reset vehicle | R | — |
-| Free camera orbit | Drag mouse in free mode | — |
 
 Camera modes cycle in this order: **third-person → first-person → free orbit**.
 
@@ -31,15 +33,15 @@ Camera modes cycle in this order: **third-person → first-person → free orbit
 3. Import the folder containing `project.godot`.
 4. Run the main scene.
 
-The project uses Godot's built-in VehicleBody3D physics. Vehicle handling values are initial prototype settings and need tuning against real device tests.
+The vehicle currently uses Godot's built-in VehicleBody3D physics. Handling values are prototype settings and still require runtime tuning.
 
 ## Android export
 
-Install the matching Godot export templates and Android build prerequisites, configure an Android export preset, then export an APK. No APK is claimed to exist in this repository yet.
+Install the matching Godot export templates and Android build prerequisites, configure an Android export preset, then export an APK. APK availability must be confirmed from a successful build artifact; source code alone is not proof of an installable build.
 
 ## Project status
 
-This is the first playable foundation, not a finished simulator. It does not yet include traffic, missions, vehicle customization, damage, garages, saved progress, or production-ready mobile performance tuning. See [ROADMAP.md](docs/ROADMAP.md).
+This is an early playable foundation, not a finished simulator. Traffic, missions, vehicle customization, damage, garages, saved progress, and production-ready mobile performance tuning remain unfinished. See [ROADMAP.md](docs/ROADMAP.md).
 
 ## License
 
