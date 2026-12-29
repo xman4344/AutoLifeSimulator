@@ -28,6 +28,7 @@ This branch adds the first on-foot player-controller foundation to the existing 
 - The starter vehicle now has a chassis BoxShape3D collision matching its body mesh, and its spawn/reset height was lowered to better align the wheels with the ground.
 - Initial wheel setup now explicitly defines suspension travel, maximum suspension force, compression/relaxation damping, friction slip, and roll influence. These are starting calibration values only; suspension travel, traction, rollover, braking and chassis-ground clearance still require Godot physics testing.
 - Driving input now reduces steering lock as road speed rises, increases steering return response when the input is released, and gives braking priority over throttle. Brake strength and steering response remain provisional values pending runtime calibration.
+- A provisional automatic four-ratio forward gearbox and stopped-only reverse selection were added. Reverse can be toggled with the on-screen D/R button or the V key; shifting is blocked while the vehicle is moving faster than the low-speed threshold. Gear ratios and shift thresholds are placeholders requiring runtime tuning.
 - No Godot editor/runtime validation, Android device test, or APK export has been performed in this environment. Import and runtime testing are required before treating this feature as working.
 
 ## Verification status
