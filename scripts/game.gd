@@ -81,7 +81,7 @@ func _build_vehicle() -> void:
 	vehicle = VehicleBody3D.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.mass = 1150.0
-	vehicle.position = Vector3(14.0, 1.0, 7.5)
+	vehicle.position = Vector3(14.0, 0.62, 7.5)
 	vehicle.rotation.y = PI / 2.0
 	vehicle.linear_damp = 0.08
 	vehicle.angular_damp = 0.7
@@ -98,6 +98,12 @@ func _build_vehicle() -> void:
 	body_mat.roughness = 0.32
 	chassis.material_override = body_mat
 	vehicle.add_child(chassis)
+	var chassis_collision := CollisionShape3D.new()
+	var chassis_shape := BoxShape3D.new()
+	chassis_shape.size = body_mesh.size
+	chassis_collision.shape = chassis_shape
+	chassis_collision.position = chassis.position
+	vehicle.add_child(chassis_collision)
 
 	var cabin := MeshInstance3D.new()
 	var cabin_mesh := BoxMesh.new()
@@ -390,7 +396,7 @@ func _physics_process(_delta: float) -> void:
 	vehicle.brake = braking * 45.0
 	vehicle.steering = move_toward(vehicle.steering, steering_input * 0.42 * steering_health, 1.8 * get_physics_process_delta_time())
 	if Input.is_action_just_pressed("reset_vehicle"):
-		vehicle.global_position = Vector3(14.0, 1.2, 7.5)
+		vehicle.global_position = Vector3(14.0, 0.62, 7.5)
 		vehicle.rotation = Vector3(0.0, PI / 2.0, 0.0)
 		vehicle.linear_velocity = Vector3.ZERO
 		vehicle.angular_velocity = Vector3.ZERO
