@@ -552,6 +552,12 @@ func _update_fuel(delta: float, throttle: float, speed_kmh: float) -> void:
 		return
 	var consumption_lps := 0.00012 + throttle * (0.0005 + speed_kmh * 0.000015)
 	fuel_liters = maxf(0.0, fuel_liters - consumption_lps * delta)
+	if fuel_liters <= 0.0 and engine_running:
+		engine_running = false
+		engine_rpm = 0.0
+		_update_engine_button()
+		race_label.text = "Engine stopped — out of fuel"
+		_save_game_state()
 	if fuel_label != null:
 		fuel_label.text = "Fuel: %.1f / %.0f L" % [fuel_liters, FUEL_CAPACITY_L]
 	if fuel_liters <= 5.0 and race_label != null:
