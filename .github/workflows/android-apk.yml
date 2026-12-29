@@ -69,9 +69,9 @@ jobs:
 
       - name: Verify APK exists
         run: |
-          test -s build/AutoLifeSimulator-debug.apk
-          file build/AutoLifeSimulator-debug.apk
-          sha256sum build/AutoLifeSimulator-debug.apk
+          test -s build/Android/AutoLifeSimulator-debug.apk
+          file build/Android/AutoLifeSimulator-debug.apk
+          sha256sum build/Android/AutoLifeSimulator-debug.apk
 
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -80,7 +80,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           script: |
-            adb install build/AutoLifeSimulator-debug.apk
+            adb install build/Android/AutoLifeSimulator-debug.apk
             adb shell monkey -p com.xman4344.autolifesimulator 1
             sleep 15
             adb shell pidof com.xman4344.autolifesimulator
@@ -92,6 +92,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AutoLifeSimulator-debug-apk
-          path: build/AutoLifeSimulator-debug.apk
+          path: build/Android/AutoLifeSimulator-debug.apk
           if-no-files-found: error
           retention-days: 14
