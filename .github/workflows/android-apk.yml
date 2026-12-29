@@ -66,6 +66,10 @@ jobs:
           use_preset_export_path: true
           presets_to_export: Android
           verbose: true
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
 
       - name: Verify APK exists
         run: |
