@@ -14,6 +14,8 @@
 - [ ] Vehicle selection and garage
 - [ ] Multiple test environments
 - [ ] Gearbox and configurable vehicle parameters
+- [x] Source-level engine start/stop controls (HUD button + I key), safe start checks, RPM off/on state, and empty-fuel stall
+- [ ] Validate engine controls, fuel depletion, and save/resume behavior in Godot and on Android
 - [ ] Improved mobile control layout and sensitivity settings
 - [ ] Save and load player settings
 
