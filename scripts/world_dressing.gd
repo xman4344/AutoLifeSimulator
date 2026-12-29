@@ -60,7 +60,7 @@ func _build_tree_rows() -> void:
 	for side in [-1.0, 1.0]:
 		for i in range(13):
 			var z := -61.0 + float(i) * 10.0
-			var x := side * (11.5 + float((i * 7) % 4) * 2.0)
+			var x: float = side * (11.5 + float((i * 7) % 4) * 2.0)
 			var height := 3.2 + float((i * 3) % 4) * 0.35
 			_cylinder(self, Vector3(x, height * 0.42, z), 0.22, height * 0.84, Color(0.25, 0.15, 0.09))
 			_sphere(self, Vector3(x, height + 0.7, z), Vector3(1.45, 2.0, 1.45), Color(0.12, 0.30 + float(i % 3) * 0.035, 0.16))
@@ -70,7 +70,7 @@ func _build_lamps() -> void:
 	for side in [-1.0, 1.0]:
 		for i in range(6):
 			var z := -50.0 + float(i) * 20.0
-			var x := side * 7.5
+			var x: float = side * 7.5
 			_cylinder(self, Vector3(x, 2.5, z), 0.075, 5.0, Color(0.22, 0.24, 0.25))
 			_box(self, Vector3(x - side * 0.38, 4.95, z), Vector3(0.85, 0.09, 0.12), Color(0.22, 0.24, 0.25))
 			_sphere(self, Vector3(x - side * 0.72, 4.88, z), Vector3(0.18, 0.12, 0.18), Color(1.0, 0.83, 0.52))
