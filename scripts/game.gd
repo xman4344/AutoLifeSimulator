@@ -2,6 +2,11 @@ extends Node3D
 ## Builds a small test track and a drivable vehicle at runtime.
 
 var vehicle: VehicleBody3D
+var player: PlayerCharacter
+var is_driving: bool = false
+var virtual_joystick: VirtualJoystick
+var run_button: Button
+var enter_exit_button: Button
 var camera_rig: Node3D
 var speed_label: Label
 var race_label: Label
@@ -12,6 +17,7 @@ var service_report_label: Label
 func _ready() -> void:
 	_build_world()
 	_build_vehicle()
+	_build_player()
 	_build_service_system()
 	_build_camera()
 	_build_hud()
@@ -130,6 +136,13 @@ func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	visual.material_override = rubber
 	wheel.add_child(visual)
 
+func _build_player() -> void:
+	player = PlayerCharacter.new()
+	player.name = "PlayerCharacter"
+	player.set_script(load("res://scripts/player_character.gd"))
+	player.position = Vector3(3.2, 0.05, 0.0)
+	add_child(player)
+
 func _build_service_system() -> void:
 	service_system = VehicleServiceSystem.new()
 	service_system.name = "VehicleServiceSystem"
@@ -140,7 +153,7 @@ func _build_camera() -> void:
 	camera_rig = Node3D.new()
 	camera_rig.name = "CameraRig"
 	camera_rig.set_script(load("res://scripts/camera_rig.gd"))
-	camera_rig.set("target", vehicle)
+	camera_rig.set("target", player)
 	add_child(camera_rig)
 
 func _build_hud() -> void:
@@ -161,7 +174,7 @@ func _build_hud() -> void:
 	race_label.add_theme_font_size_override("font_size", 15)
 	column.add_child(race_label)
 	var help := Label.new()
-	help.text = "WASD / arrows: drive   C: camera   R: reset"
+	help.text = "Walk: virtual stick / WASD   Run: hold RUN   E: enter or exit"
 	column.add_child(help)
 	var camera_button := Button.new()
 	camera_button.text = "Change camera"
@@ -205,6 +218,65 @@ func _build_hud() -> void:
 	_add_touch_button(controls, "▲", "accelerate")
 	_add_touch_button(controls, "▼", "brake")
 	_add_touch_button(controls, "▶", "steer_right")
+
+	virtual_joystick = VirtualJoystick.new()
+	virtual_joystick.name = "MovementJoystick"
+	virtual_joystick.set_script(load("res://scripts/virtual_joystick.gd"))
+	virtual_joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	virtual_joystick.position = Vector2(28, -178)
+	virtual_joystick.size = Vector2(148, 148)
+	layer.add_child(virtual_joystick)
+	virtual_joystick.value_changed.connect(_on_joystick_changed)
+
+	var action_column := VBoxContainer.new()
+	action_column.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	action_column.position = Vector2(-175, -205)
+	action_column.size = Vector2(145, 180)
+	layer.add_child(action_column)
+	run_button = Button.new()
+	run_button.text = "RUN"
+	run_button.custom_minimum_size = Vector2(120, 58)
+	run_button.button_down.connect(func(): player.running = true)
+	run_button.button_up.connect(func(): player.running = false)
+	action_column.add_child(run_button)
+	enter_exit_button = Button.new()
+	enter_exit_button.text = "Enter vehicle"
+	enter_exit_button.custom_minimum_size = Vector2(120, 58)
+	enter_exit_button.pressed.connect(_toggle_vehicle)
+	action_column.add_child(enter_exit_button)
+
+func _on_joystick_changed(value: Vector2) -> void:
+	if is_instance_valid(player):
+		player.move_input = value
+
+func _toggle_vehicle() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(vehicle):
+		return
+	if not is_driving:
+		if player.global_position.distance_to(vehicle.global_position) > 4.5:
+			service_report_label.text = "Move closer to the vehicle to enter."
+			service_panel.visible = true
+			return
+		is_driving = true
+		player.controls_enabled = false
+		player.visible = false
+		var player_collision := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if player_collision != null:
+			player_collision.disabled = true
+		camera_rig.set("target", vehicle)
+		enter_exit_button.text = "Exit vehicle"
+	else:
+		is_driving = false
+		player.global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.4 + Vector3.UP * 0.15
+		player.global_rotation.y = vehicle.global_rotation.y
+		player.visible = true
+		player.controls_enabled = true
+		player.velocity = Vector3.ZERO
+		var player_collision := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if player_collision != null:
+			player_collision.disabled = false
+		camera_rig.set("target", player)
+		enter_exit_button.text = "Enter vehicle"
 
 func _toggle_service_panel() -> void:
 	service_panel.visible = not service_panel.visible
@@ -259,6 +331,15 @@ func _add_touch_button(parent: HBoxContainer, caption: String, action: String) -
 func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(vehicle):
 		return
+	if Input.is_action_just_pressed("interact"):
+		_toggle_vehicle()
+	if Input.is_action_just_pressed("camera_next"):
+		camera_rig.next_mode()
+	if not is_driving:
+		vehicle.engine_force = 0.0
+		vehicle.brake = 8.0
+		speed_label.text = "ON FOOT"
+		return
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
 	var steering_input := Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
@@ -267,8 +348,6 @@ func _physics_process(_delta: float) -> void:
 	vehicle.engine_force = throttle * 1250.0 * engine_health
 	vehicle.brake = braking * 45.0
 	vehicle.steering = move_toward(vehicle.steering, steering_input * 0.42 * steering_health, 1.8 * get_physics_process_delta_time())
-	if Input.is_action_just_pressed("camera_next"):
-		camera_rig.next_mode()
 	if Input.is_action_just_pressed("reset_vehicle"):
 		vehicle.global_position = Vector3(0, 1.2, 0)
 		vehicle.rotation = Vector3.ZERO
