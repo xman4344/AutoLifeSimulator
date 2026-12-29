@@ -270,6 +270,7 @@ func _toggle_vehicle() -> void:
 		enter_exit_button.text = "Exit vehicle"
 		driving_controls.visible = true
 		on_foot_controls.visible = false
+		virtual_joystick.visible = false
 	else:
 		is_driving = false
 		player.global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.4 + Vector3.UP * 0.15
@@ -284,6 +285,7 @@ func _toggle_vehicle() -> void:
 		enter_exit_button.text = "Enter vehicle"
 		driving_controls.visible = false
 		on_foot_controls.visible = true
+		virtual_joystick.visible = true
 
 func _toggle_service_panel() -> void:
 	service_panel.visible = not service_panel.visible
