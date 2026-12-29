@@ -1,0 +1,29 @@
+# Player Controller Foundation
+
+## Scope
+This branch adds the first on-foot player-controller foundation to the existing Godot 4 prototype.
+
+## Included
+- A CharacterBody3D player with capsule collision and a simple placeholder body/head mesh.
+- Walk and run movement with gravity and turning.
+- A virtual touch joystick for on-foot movement.
+- A hold-to-run touch button.
+- Enter/exit vehicle interaction when the player is within 4.5 metres.
+- Camera target switching between the player and the existing vehicle.
+- Separate on-foot and driving touch-control groups.
+- Keyboard actions for movement, running and interaction.
+
+## Controls
+- On foot: virtual joystick or WASD; hold RUN to sprint; press E to enter/exit.
+- Driving: existing steering, accelerator and brake touch buttons; existing keyboard driving controls.
+- Camera: existing Change camera button or C key.
+
+## Known limitations
+- The player mesh is a placeholder, not a finished human character or animation rig.
+- No walk/run animations, interaction animation, doors, collision-aware vehicle entry, NPCs, town assets, combat, weapons, save/load, or persistence are included.
+- The player currently moves on world X/Z axes; camera-relative movement is a later refinement.
+- Vehicle entry uses a distance check and does not yet verify door clearance or vehicle speed.
+- No Godot editor/runtime validation, Android device test, or APK export has been performed in this environment. Import and runtime testing are required before treating this feature as working.
+
+## Verification status
+Source changes are committed to gpt/player-controller-foundation. This is implementation work, not a claim that the project has been built or tested.
