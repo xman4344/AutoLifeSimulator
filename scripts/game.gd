@@ -29,6 +29,9 @@ var race_label: Label
 var service_system: VehicleServiceSystem
 var service_panel: PanelContainer
 var service_report_label: Label
+var save_system: Node
+var autosave_elapsed: float = 0.0
+const AUTOSAVE_INTERVAL_SECONDS: float = 20.0
 var save_button: Button
 var save_elapsed: float = 0.0
 const SAVE_PATH := "user://autolife_save.cfg"
@@ -43,6 +46,73 @@ func _ready() -> void:
 	_build_hud()
 	_load_game_state()
 	_build_time_trial()
+	_build_save_system()
+	_load_game()
+
+func _build_save_system() -> void:
+	save_system = Node.new()
+	save_system.name = "GameSaveSystem"
+	save_system.set_script(load("res://scripts/game_save_system.gd"))
+	add_child(save_system)
+
+func _save_game() -> void:
+	if save_system == null or not is_instance_valid(vehicle) or service_system == null:
+		return
+	var saved_player_position: Vector3 = player.global_position
+	if is_driving:
+		saved_player_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.8
+	var data := {
+		"fuel_liters": fuel_liters,
+		"player_money": service_system.player_money,
+		"components": service_system.components.duplicate(true),
+		"vehicle_position": [vehicle.global_position.x, vehicle.global_position.y, vehicle.global_position.z],
+		"vehicle_rotation": [vehicle.global_rotation.x, vehicle.global_rotation.y, vehicle.global_rotation.z],
+		"player_position": [saved_player_position.x, saved_player_position.y, saved_player_position.z],
+		"manual_mode": manual_mode,
+		"manual_gear": manual_gear,
+		"automatic_gear": automatic_gear
+	}
+	var saved: bool = bool(save_system.call("save_game", data))
+	if saved and is_instance_valid(race_label):
+		race_label.text = "Game saved"
+	elif is_instance_valid(race_label):
+		race_label.text = "Save failed — check device storage"
+
+func _load_game() -> void:
+	if save_system == null:
+		return
+	var data: Dictionary = save_system.call("load_game")
+	if data.is_empty():
+		return
+	fuel_liters = clampf(float(data.get("fuel_liters", fuel_liters)), 0.0, FUEL_CAPACITY_L)
+	service_system.player_money = maxi(0, int(data.get("player_money", service_system.player_money)))
+	var saved_components: Variant = data.get("components", {})
+	if saved_components is Dictionary:
+		for part_id in service_system.components:
+			if saved_components.has(part_id) and saved_components[part_id] is Dictionary:
+				var saved_part: Dictionary = saved_components[part_id]
+				service_system.components[part_id]["condition"] = clampf(float(saved_part.get("condition", 100.0)), 0.0, 100.0)
+				service_system.components[part_id]["installed_quality"] = String(saved_part.get("installed_quality", "new"))
+	var vehicle_position: Variant = data.get("vehicle_position", [])
+	if vehicle_position is Array and vehicle_position.size() == 3:
+		vehicle.global_position = Vector3(float(vehicle_position[0]), float(vehicle_position[1]), float(vehicle_position[2]))
+	var vehicle_rotation: Variant = data.get("vehicle_rotation", [])
+	if vehicle_rotation is Array and vehicle_rotation.size() == 3:
+		vehicle.global_rotation = Vector3(float(vehicle_rotation[0]), float(vehicle_rotation[1]), float(vehicle_rotation[2]))
+	var player_position: Variant = data.get("player_position", [])
+	if player_position is Array and player_position.size() == 3:
+		player.global_position = Vector3(float(player_position[0]), float(player_position[1]), float(player_position[2]))
+	manual_mode = bool(data.get("manual_mode", false))
+	manual_gear = clampi(int(data.get("manual_gear", 1)), 1, 4)
+	automatic_gear = clampi(int(data.get("automatic_gear", 1)), 1, 4)
+	fuel_label.text = "Fuel: %.1f / %.0f L" % [fuel_liters, FUEL_CAPACITY_L]
+	gear_label.text = "M%d" % manual_gear if manual_mode else "D%d" % automatic_gear
+	race_label.text = "Previous session loaded"
+	_refresh_service_panel()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_save_game()
 
 func _build_world() -> void:
 	var environment := WorldEnvironment.new()
@@ -242,6 +312,10 @@ func _build_hud() -> void:
 	service_button.text = "Vehicle service / Diagnose"
 	service_button.pressed.connect(_toggle_service_panel)
 	column.add_child(service_button)
+	var save_button := Button.new()
+	save_button.text = "Save game"
+	save_button.pressed.connect(_save_game)
+	column.add_child(save_button)
 
 	service_panel = PanelContainer.new()
 	service_panel.position = Vector2(18, 125)
