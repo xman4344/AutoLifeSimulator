@@ -29,6 +29,10 @@ var race_label: Label
 var service_system: VehicleServiceSystem
 var service_panel: PanelContainer
 var service_report_label: Label
+var save_button: Button
+var save_elapsed: float = 0.0
+const SAVE_PATH := "user://autolife_save.cfg"
+const AUTOSAVE_INTERVAL := 15.0
 
 func _ready() -> void:
 	_build_world()
@@ -37,6 +41,7 @@ func _ready() -> void:
 	_build_service_system()
 	_build_camera()
 	_build_hud()
+	_load_game_state()
 	_build_time_trial()
 
 func _build_world() -> void:
@@ -229,6 +234,10 @@ func _build_hud() -> void:
 	camera_button.text = "Change camera"
 	camera_button.pressed.connect(func(): camera_rig.next_mode())
 	column.add_child(camera_button)
+	save_button = Button.new()
+	save_button.text = "Save progress"
+	save_button.pressed.connect(_save_game_state)
+	column.add_child(save_button)
 	var service_button := Button.new()
 	service_button.text = "Vehicle service / Diagnose"
 	service_button.pressed.connect(_toggle_service_panel)
@@ -367,6 +376,7 @@ func _toggle_vehicle() -> void:
 		driving_controls.visible = false
 		on_foot_controls.visible = true
 		virtual_joystick.visible = true
+		_save_game_state()
 
 func _toggle_transmission_mode() -> void:
 	if not is_driving:
@@ -432,6 +442,68 @@ func _find_safe_exit_position() -> Vector3:
 			return candidate
 	return Vector3.INF
 
+func _save_game_state() -> void:
+	if not is_instance_valid(vehicle) or service_system == null:
+		return
+	var config := ConfigFile.new()
+	config.set_value("save", "version", 1)
+	config.set_value("player", "money", service_system.player_money)
+	config.set_value("player", "position", player.global_position)
+	config.set_value("player", "rotation", player.global_rotation)
+	config.set_value("vehicle", "position", vehicle.global_position)
+	config.set_value("vehicle", "rotation", vehicle.global_rotation)
+	config.set_value("vehicle", "fuel_liters", fuel_liters)
+	config.set_value("vehicle", "components", service_system.components.duplicate(true))
+	config.set_value("vehicle", "tools", service_system.tools.duplicate(true))
+	var error := config.save(SAVE_PATH)
+	if error == OK:
+		if is_instance_valid(race_label):
+			race_label.text = "Progress saved"
+	else:
+		if is_instance_valid(race_label):
+			race_label.text = "Save failed — error %d" % error
+
+func _load_game_state() -> void:
+	var config := ConfigFile.new()
+	var error := config.load(SAVE_PATH)
+	if error != OK:
+		return
+	if int(config.get_value("save", "version", 0)) != 1:
+		return
+	service_system.player_money = maxi(0, int(config.get_value("player", "money", service_system.player_money)))
+	var saved_vehicle_position: Variant = config.get_value("vehicle", "position", vehicle.global_position)
+	var saved_vehicle_rotation: Variant = config.get_value("vehicle", "rotation", vehicle.global_rotation)
+	if saved_vehicle_position is Vector3:
+		vehicle.global_position = saved_vehicle_position
+	if saved_vehicle_rotation is Vector3:
+		vehicle.global_rotation = saved_vehicle_rotation
+	vehicle.linear_velocity = Vector3.ZERO
+	vehicle.angular_velocity = Vector3.ZERO
+	fuel_liters = clampf(float(config.get_value("vehicle", "fuel_liters", fuel_liters)), 0.0, FUEL_CAPACITY_L)
+	var saved_player_position: Variant = config.get_value("player", "position", player.global_position)
+	var saved_player_rotation: Variant = config.get_value("player", "rotation", player.global_rotation)
+	if saved_player_position is Vector3:
+		player.global_position = saved_player_position
+	if saved_player_rotation is Vector3:
+		player.global_rotation = saved_player_rotation
+	var saved_components: Variant = config.get_value("vehicle", "components", {})
+	if saved_components is Dictionary:
+		for part_id in service_system.components.keys():
+			if saved_components.has(part_id) and saved_components[part_id] is Dictionary:
+				service_system.components[part_id] = saved_components[part_id].duplicate(true)
+	var saved_tools: Variant = config.get_value("vehicle", "tools", {})
+	if saved_tools is Dictionary:
+		for tool_id in service_system.tools.keys():
+			if saved_tools.has(tool_id):
+				service_system.tools[tool_id] = bool(saved_tools[tool_id])
+	if fuel_label != null:
+		fuel_label.text = "Fuel: %.1f / %.0f L" % [fuel_liters, FUEL_CAPACITY_L]
+	_refresh_service_panel()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_save_game_state()
+
 func _update_fuel(delta: float, throttle: float, speed_kmh: float) -> void:
 	if fuel_liters <= 0.0:
 		fuel_liters = 0.0
@@ -469,6 +541,7 @@ func _refuel_vehicle() -> void:
 	fuel_label.text = "Fuel: %.1f / %.0f L" % [fuel_liters, FUEL_CAPACITY_L]
 	race_label.text = "Refuelled %.1f L — $%d" % [float(cost) / FUEL_PRICE_PER_LITER, cost]
 	_refresh_service_panel()
+	_save_game_state()
 
 func _toggle_service_panel() -> void:
 	service_panel.visible = not service_panel.visible
@@ -521,6 +594,10 @@ func _add_touch_button(parent: HBoxContainer, caption: String, action: String) -
 	parent.add_child(button)
 
 func _physics_process(_delta: float) -> void:
+	save_elapsed += _delta
+	if save_elapsed >= AUTOSAVE_INTERVAL:
+		save_elapsed = 0.0
+		_save_game_state()
 	if not is_instance_valid(vehicle):
 		return
 	if Input.is_action_just_pressed("interact"):
