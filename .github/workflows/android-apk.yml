@@ -94,7 +94,4 @@ jobs:
             adb shell monkey -p com.xman4344.autolifesimulator 1
             sleep 15
             adb shell pidof com.xman4344.autolifesimulator
-            if adb logcat -d | grep -E "FATAL EXCEPTION|Process: com.xman4344.autolifesimulator"; then
-              exit 1
-            fi
-
+            ! adb logcat -d | grep -E "FATAL EXCEPTION|Process: com.xman4344.autolifesimulator"
