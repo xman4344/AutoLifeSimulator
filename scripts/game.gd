@@ -263,8 +263,10 @@ func _toggle_vehicle() -> void:
 		return
 	if not is_driving:
 		if player.global_position.distance_to(vehicle.global_position) > 4.5:
-			service_report_label.text = "Move closer to the vehicle to enter."
-			service_panel.visible = true
+			race_label.text = "Move closer to your vehicle"
+			return
+		if vehicle.linear_velocity.length() > 1.5:
+			race_label.text = "Stop the vehicle before entering"
 			return
 		is_driving = true
 		player.controls_enabled = false
@@ -278,8 +280,15 @@ func _toggle_vehicle() -> void:
 		on_foot_controls.visible = false
 		virtual_joystick.visible = false
 	else:
+		if vehicle.linear_velocity.length() > 1.5:
+			race_label.text = "Stop the vehicle before getting out"
+			return
+		var exit_position := _find_safe_exit_position()
+		if exit_position == Vector3.INF:
+			race_label.text = "No safe space to exit the vehicle"
+			return
 		is_driving = false
-		player.global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.4 + Vector3.UP * 0.15
+		player.global_position = exit_position
 		player.global_rotation.y = vehicle.global_rotation.y
 		player.visible = true
 		player.controls_enabled = true
@@ -292,6 +301,23 @@ func _toggle_vehicle() -> void:
 		driving_controls.visible = false
 		on_foot_controls.visible = true
 		virtual_joystick.visible = true
+
+func _find_safe_exit_position() -> Vector3:
+	var origin := vehicle.global_position + Vector3.UP * 0.9
+	var basis := vehicle.global_transform.basis
+	var candidates: Array[Vector3] = [
+		vehicle.global_position - basis.z * 3.2 + Vector3.UP * 0.1,
+		vehicle.global_position + basis.z * 3.2 + Vector3.UP * 0.1,
+		vehicle.global_position + basis.x * 2.8 + Vector3.UP * 0.1,
+		vehicle.global_position - basis.x * 2.8 + Vector3.UP * 0.1
+	]
+	var space := get_world_3d().direct_space_state
+	for candidate in candidates:
+		var query := PhysicsRayQueryParameters3D.create(origin, candidate + Vector3.UP * 0.9)
+		query.exclude = [vehicle.get_rid()]
+		if space.intersect_ray(query).is_empty():
+			return candidate
+	return Vector3.INF
 
 func _toggle_service_panel() -> void:
 	service_panel.visible = not service_panel.visible
