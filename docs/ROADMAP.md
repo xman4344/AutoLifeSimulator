@@ -27,6 +27,9 @@
   - [ ] Add collision-driven component damage and persistence
   - [ ] Verify all service flows in Godot and on Android
   - [ ] Add persistence and verify repair outcomes in Godot
+- [x] Initial fuel level, throttle/speed-based consumption, low-fuel warning, and empty-tank engine cutoff added at source level
+- [x] Roadside fuel-stop blockout with stopped/nearby refuelling and payment from player funds
+- [ ] Persist fuel level and tune consumption/refuelling after Godot runtime and Android testing
 - [ ] Fuel, service, and maintenance systems
 - [ ] Time and weather systems
 
