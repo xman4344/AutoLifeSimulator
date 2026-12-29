@@ -15,6 +15,8 @@ var gear_label: Label
 var gear_button: Button
 var reverse_mode: bool = false
 var automatic_gear: int = 1
+var manual_mode: bool = false
+var manual_gear: int = 1
 var race_label: Label
 var service_system: VehicleServiceSystem
 var service_panel: PanelContainer
@@ -248,6 +250,27 @@ func _build_hud() -> void:
 	gear_button.custom_minimum_size = Vector2(76, 76)
 	gear_button.pressed.connect(_toggle_reverse)
 	controls.add_child(gear_button)
+	var mode_button := Button.new()
+	mode_button.text = "A / M"
+	mode_button.custom_minimum_size = Vector2(70, 76)
+	mode_button.pressed.connect(_toggle_transmission_mode)
+	controls.add_child(mode_button)
+	var up_button := Button.new()
+	up_button.text = "G+"
+	up_button.custom_minimum_size = Vector2(58, 76)
+	up_button.pressed.connect(func(): _shift_manual_gear(1))
+	controls.add_child(up_button)
+	var down_button := Button.new()
+	down_button.text = "G-"
+	down_button.custom_minimum_size = Vector2(58, 76)
+	down_button.pressed.connect(func(): _shift_manual_gear(-1))
+	controls.add_child(down_button)
+	var clutch_button := Button.new()
+	clutch_button.text = "CLUTCH"
+	clutch_button.custom_minimum_size = Vector2(82, 76)
+	clutch_button.button_down.connect(func(): Input.action_press("clutch"))
+	clutch_button.button_up.connect(func(): Input.action_release("clutch"))
+	controls.add_child(clutch_button)
 
 	virtual_joystick = VirtualJoystick.new()
 	virtual_joystick.name = "MovementJoystick"
@@ -293,6 +316,7 @@ func _toggle_vehicle() -> void:
 		reverse_mode = false
 		automatic_gear = 1
 		gear_label.text = "D1"
+		manual_gear = 1
 		player.controls_enabled = false
 		player.visible = false
 		var player_collision := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
@@ -325,6 +349,27 @@ func _toggle_vehicle() -> void:
 		driving_controls.visible = false
 		on_foot_controls.visible = true
 		virtual_joystick.visible = true
+
+func _toggle_transmission_mode() -> void:
+	if not is_driving:
+		return
+	if vehicle.linear_velocity.length() > 1.5:
+		race_label.text = "Stop before changing transmission mode"
+		return
+	manual_mode = not manual_mode
+	reverse_mode = false
+	manual_gear = 1
+	automatic_gear = 1
+	gear_label.text = "M1" if manual_mode else "D1"
+
+func _shift_manual_gear(step: int) -> void:
+	if not is_driving or not manual_mode:
+		return
+	if not Input.is_action_pressed("clutch"):
+		race_label.text = "Press and hold clutch to shift"
+		return
+	manual_gear = clampi(manual_gear + step, 1, 4)
+	gear_label.text = "M%d" % manual_gear
 
 func _toggle_reverse() -> void:
 	if not is_driving or not is_instance_valid(vehicle):
@@ -431,6 +476,10 @@ func _physics_process(_delta: float) -> void:
 		camera_rig.next_mode()
 	if Input.is_action_just_pressed("gear_reverse"):
 		_toggle_reverse()
+	if Input.is_action_just_pressed("gear_up"):
+		_shift_manual_gear(1)
+	if Input.is_action_just_pressed("gear_down"):
+		_shift_manual_gear(-1)
 	if not is_driving:
 		vehicle.engine_force = 0.0
 		vehicle.brake = 8.0
@@ -442,7 +491,10 @@ func _physics_process(_delta: float) -> void:
 	var engine_health := service_system.get_component_condition("engine") / 100.0
 	var steering_health := service_system.get_component_condition("steering") / 100.0
 	var speed_kmh := vehicle.linear_velocity.length() * 3.6
-	_update_automatic_gear(speed_kmh)
+	if not manual_mode:
+		_update_automatic_gear(speed_kmh)
+	else:
+		gear_label.text = "R" if reverse_mode else "M%d" % manual_gear
 	# Reduce steering lock progressively as speed rises to avoid twitchy high-speed input.
 	var speed_steering_factor := lerpf(1.0, 0.42, clampf(speed_kmh / 120.0, 0.0, 1.0))
 	var steering_limit := 0.42 * steering_health * speed_steering_factor
