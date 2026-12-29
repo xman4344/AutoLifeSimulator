@@ -81,7 +81,8 @@ func _build_vehicle() -> void:
 	vehicle = VehicleBody3D.new()
 	vehicle.name = "PlayerVehicle"
 	vehicle.mass = 1150.0
-	vehicle.position = Vector3(0, 1.0, 0)
+	vehicle.position = Vector3(14.0, 1.0, 7.5)
+	vehicle.rotation.y = PI / 2.0
 	vehicle.linear_damp = 0.08
 	vehicle.angular_damp = 0.7
 	add_child(vehicle)
@@ -141,7 +142,7 @@ func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 func _build_player() -> void:
 	player = PlayerCharacter.new()
 	player.name = "PlayerCharacter"
-	player.position = Vector3(3.2, 0.05, 0.0)
+	player.position = Vector3(10.5, 0.05, 7.5)
 	add_child(player)
 
 func _build_service_system() -> void:
@@ -358,8 +359,8 @@ func _physics_process(_delta: float) -> void:
 	vehicle.brake = braking * 45.0
 	vehicle.steering = move_toward(vehicle.steering, steering_input * 0.42 * steering_health, 1.8 * get_physics_process_delta_time())
 	if Input.is_action_just_pressed("reset_vehicle"):
-		vehicle.global_position = Vector3(0, 1.2, 0)
-		vehicle.rotation = Vector3.ZERO
+		vehicle.global_position = Vector3(14.0, 1.2, 7.5)
+		vehicle.rotation = Vector3(0.0, PI / 2.0, 0.0)
 		vehicle.linear_velocity = Vector3.ZERO
 		vehicle.angular_velocity = Vector3.ZERO
 	speed_label.text = "%d km/h" % roundi(vehicle.linear_velocity.length() * 3.6)
