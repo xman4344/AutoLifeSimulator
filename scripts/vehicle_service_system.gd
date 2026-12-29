@@ -13,6 +13,7 @@ const PART_QUALITY := {
 
 const PARTS := {
 	"engine": {"name": "Engine", "base_price": 2400, "tool": "engine_kit"},
+	"body": {"name": "Body", "base_price": 900, "tool": "mechanic_kit"},
 	"radiator": {"name": "Radiator", "base_price": 420, "tool": "mechanic_kit"},
 	"gearbox": {"name": "Gearbox", "base_price": 1350, "tool": "mechanic_kit"},
 	"wheel": {"name": "Wheel", "base_price": 180, "tool": "wheel_kit"},
@@ -37,6 +38,7 @@ func _ready() -> void:
 func _reset_default_components() -> void:
 	components = {
 		"engine": {"condition": 100.0, "installed_quality": "new"},
+		"body": {"condition": 100.0, "installed_quality": "new"},
 		"radiator": {"condition": 100.0, "installed_quality": "new"},
 		"gearbox": {"condition": 100.0, "installed_quality": "new"},
 		"wheel": {"condition": 100.0, "installed_quality": "new"},
