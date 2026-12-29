@@ -4,3 +4,7 @@
 
 [node name="AutoLifeSimulator" type="Node3D"]
 script = ExtResource("1_game")
+
+[node name="WorldDressing" type="Node3D" parent="."]
+script = ExtResource("2_world")
+
