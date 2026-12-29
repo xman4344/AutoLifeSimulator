@@ -5,6 +5,7 @@ var vehicle: VehicleBody3D
 var camera_rig: Node3D
 var speed_label: Label
 var race_label: Label
+var powertrain: Node
 
 func _ready() -> void:
 	_build_world()
@@ -73,6 +74,11 @@ func _build_vehicle() -> void:
 	vehicle.linear_damp = 0.08
 	vehicle.angular_damp = 0.7
 	add_child(vehicle)
+
+	powertrain = Node.new()
+	powertrain.name = "W123AutomaticPowertrain"
+	powertrain.set_script(load("res://scripts/w123_powertrain.gd"))
+	vehicle.add_child(powertrain)
 
 	var classic_body := Node3D.new()
 	classic_body.name = "ClassicMercedesW123Visual"
@@ -194,8 +200,8 @@ func _physics_process(_delta: float) -> void:
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
 	var steering_input := Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
-	vehicle.engine_force = throttle * 1250.0
-	vehicle.brake = braking * 45.0
+	vehicle.engine_force = powertrain.calculate_engine_force(vehicle.linear_velocity.length(), throttle, braking, get_physics_process_delta_time())
+	vehicle.brake = powertrain.calculate_brake_force(braking)
 	vehicle.steering = move_toward(vehicle.steering, steering_input * 0.42, 1.8 * get_physics_process_delta_time())
 	if Input.is_action_just_pressed("camera_next"):
 		camera_rig.next_mode()
@@ -204,4 +210,4 @@ func _physics_process(_delta: float) -> void:
 		vehicle.rotation = Vector3.ZERO
 		vehicle.linear_velocity = Vector3.ZERO
 		vehicle.angular_velocity = Vector3.ZERO
-	speed_label.text = "%d km/h" % roundi(vehicle.linear_velocity.length() * 3.6)
+	speed_label.text = "%d km/h   %s   %d rpm" % [roundi(vehicle.linear_velocity.length() * 3.6), powertrain.get_gear_label(), roundi(powertrain.engine_rpm)]
