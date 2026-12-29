@@ -19,6 +19,12 @@ var manual_mode: bool = false
 var manual_gear: int = 1
 var engine_rpm: float = 850.0
 var engine_rpm_label: Label
+var fuel_label: Label
+var refuel_button: Button
+var fuel_liters: float = 42.0
+const FUEL_CAPACITY_L: float = 55.0
+const FUEL_PRICE_PER_LITER: float = 3.0
+var fuel_station_position: Vector3 = Vector3(10.0, 0.0, -10.0)
 var race_label: Label
 var service_system: VehicleServiceSystem
 var service_panel: PanelContainer
@@ -73,6 +79,11 @@ func _build_world() -> void:
 		_add_box(self, Vector3(0, 0.04, z), Vector3(0.18, 0.04, 4), Color(0.92, 0.88, 0.62))
 	for side in [-1, 1]:
 		_add_box(self, Vector3(side * 6.2, 0.03, 0), Vector3(0.25, 0.05, 150), Color(0.85, 0.85, 0.82))
+	# Simple roadside fuel stop blockout; refuelling is distance-gated in gameplay.
+	_add_box(self, fuel_station_position + Vector3(0, -0.25, 0), Vector3(8.0, 0.5, 7.0), Color(0.30, 0.31, 0.32))
+	_add_box(self, fuel_station_position + Vector3(0, 1.7, -2.0), Vector3(3.2, 3.4, 0.25), Color(0.85, 0.78, 0.18))
+	_add_box(self, fuel_station_position + Vector3(-1.3, 0.65, 0.0), Vector3(0.65, 1.3, 0.55), Color(0.88, 0.88, 0.84))
+	_add_box(self, fuel_station_position + Vector3(1.3, 0.65, 0.0), Vector3(0.65, 1.3, 0.55), Color(0.88, 0.88, 0.84))
 
 func _add_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
 	var mesh_instance := MeshInstance3D.new()
@@ -199,6 +210,14 @@ func _build_hud() -> void:
 	engine_rpm_label = Label.new()
 	engine_rpm_label.text = "RPM: 850"
 	column.add_child(engine_rpm_label)
+	fuel_label = Label.new()
+	fuel_label.text = "Fuel: 42.0 / 55 L"
+	column.add_child(fuel_label)
+	refuel_button = Button.new()
+	refuel_button.text = "Refuel"
+	refuel_button.visible = false
+	refuel_button.pressed.connect(_refuel_vehicle)
+	column.add_child(refuel_button)
 	race_label = Label.new()
 	race_label.text = "TIME TRIAL  •  Gate 1/4"
 	race_label.add_theme_font_size_override("font_size", 15)
@@ -413,6 +432,44 @@ func _find_safe_exit_position() -> Vector3:
 			return candidate
 	return Vector3.INF
 
+func _update_fuel(delta: float, throttle: float, speed_kmh: float) -> void:
+	if fuel_liters <= 0.0:
+		fuel_liters = 0.0
+		return
+	var consumption_lps := 0.00012 + throttle * (0.0005 + speed_kmh * 0.000015)
+	fuel_liters = maxf(0.0, fuel_liters - consumption_lps * delta)
+	if fuel_label != null:
+		fuel_label.text = "Fuel: %.1f / %.0f L" % [fuel_liters, FUEL_CAPACITY_L]
+	if fuel_liters <= 5.0 and race_label != null:
+		race_label.text = "LOW FUEL — find a fuel station"
+
+func _refuel_vehicle() -> void:
+	if not is_instance_valid(vehicle) or service_system == null:
+		return
+	if vehicle.global_position.distance_to(fuel_station_position) > 7.0:
+		race_label.text = "Move closer to the fuel pump"
+		return
+	if vehicle.linear_velocity.length() > 0.5:
+		race_label.text = "Stop the vehicle before refuelling"
+		return
+	var needed := FUEL_CAPACITY_L - fuel_liters
+	if needed <= 0.01:
+		race_label.text = "Fuel tank is already full"
+		return
+	var affordable_liters := float(service_system.player_money) / FUEL_PRICE_PER_LITER
+	var purchased := minf(needed, affordable_liters)
+	if purchased <= 0.0:
+		race_label.text = "Not enough money to buy fuel"
+		return
+	var cost := roundi(purchased * FUEL_PRICE_PER_LITER)
+	if cost > service_system.player_money:
+		cost = service_system.player_money
+	service_system.player_money -= cost
+	fuel_liters = minf(FUEL_CAPACITY_L, fuel_liters + float(cost) / FUEL_PRICE_PER_LITER)
+	fuel_label.text = "Fuel: %.1f / %.0f L" % [fuel_liters, FUEL_CAPACITY_L]
+	race_label.text = "Refuelled %.1f L — $%d" % [float(cost) / FUEL_PRICE_PER_LITER, cost]
+	_refresh_service_panel()
+
 func _toggle_service_panel() -> void:
 	service_panel.visible = not service_panel.visible
 	if service_panel.visible:
@@ -480,6 +537,8 @@ func _physics_process(_delta: float) -> void:
 		vehicle.engine_force = 0.0
 		vehicle.brake = 8.0
 		speed_label.text = "ON FOOT"
+		if refuel_button != null:
+			refuel_button.visible = false
 		return
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
@@ -487,6 +546,9 @@ func _physics_process(_delta: float) -> void:
 	var engine_health := service_system.get_component_condition("engine") / 100.0
 	var steering_health := service_system.get_component_condition("steering") / 100.0
 	var speed_kmh := vehicle.linear_velocity.length() * 3.6
+	_update_fuel(_delta, throttle, speed_kmh)
+	if refuel_button != null:
+		refuel_button.visible = vehicle.global_position.distance_to(fuel_station_position) <= 7.0 and vehicle.linear_velocity.length() <= 0.5 and fuel_liters < FUEL_CAPACITY_L
 	if not manual_mode:
 		_update_automatic_gear(speed_kmh)
 	else:
@@ -513,7 +575,7 @@ func _physics_process(_delta: float) -> void:
 	var target_rpm := maxf(coupled_rpm, throttle_rpm)
 	engine_rpm = move_toward(engine_rpm, clampf(target_rpm, 850.0, 6500.0), 5200.0 * _delta)
 	# Manual mode uses direct up/down shifts; no clutch button or pedal.
-	vehicle.engine_force = throttle * drive_force * engine_health * direction_sign if braking < 0.05 else 0.0
+	vehicle.engine_force = throttle * drive_force * engine_health * direction_sign if braking < 0.05 and fuel_liters > 0.0 else 0.0
 	engine_rpm_label.text = "RPM: %d" % roundi(engine_rpm)
 	vehicle.brake = braking * 38.0
 	if Input.is_action_just_pressed("reset_vehicle"):
