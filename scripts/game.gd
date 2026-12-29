@@ -517,13 +517,16 @@ func _find_safe_exit_position() -> Vector3:
 	return Vector3.INF
 
 func _save_game_state() -> void:
-	if not is_instance_valid(vehicle) or service_system == null:
+	if not is_instance_valid(vehicle) or not is_instance_valid(player) or service_system == null:
 		return
 	var config := ConfigFile.new()
 	config.set_value("save", "version", 1)
 	config.set_value("player", "money", service_system.player_money)
-	config.set_value("player", "position", player.global_position)
-	config.set_value("player", "rotation", player.global_rotation)
+	var saved_player_position := player.global_position
+	if is_driving:
+		saved_player_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.8 + Vector3.UP * 0.1
+	config.set_value("player", "position", saved_player_position)
+	config.set_value("player", "rotation", vehicle.global_rotation if is_driving else player.global_rotation)
 	config.set_value("vehicle", "position", vehicle.global_position)
 	config.set_value("vehicle", "rotation", vehicle.global_rotation)
 	config.set_value("vehicle", "fuel_liters", fuel_liters)
