@@ -1,7 +1,6 @@
 extends Node
 class_name VehicleServiceSystem
 ## Data and gameplay rules for diagnosis, repair, parts ordering and manual vehicle pushing.
-## UI integration and persistent saving are intentionally handled by the game layer.
 
 signal order_delivered(order_id: int, part_id: String)
 signal vehicle_service_changed
@@ -45,6 +44,11 @@ func _reset_default_components() -> void:
 		"steering": {"condition": 100.0, "installed_quality": "new"}
 	}
 
+func get_component_condition(part_id: String) -> float:
+	if not components.has(part_id):
+		return 0.0
+	return clampf(float(components[part_id].get("condition", 0.0)), 0.0, 100.0)
+
 func set_component_condition(part_id: String, condition: float) -> bool:
 	if not components.has(part_id):
 		return false
@@ -55,7 +59,7 @@ func set_component_condition(part_id: String, condition: float) -> bool:
 func diagnose_vehicle() -> Array[Dictionary]:
 	var report: Array[Dictionary] = []
 	for part_id in components:
-		var condition: float = float(components[part_id]["condition"])
+		var condition := get_component_condition(String(part_id))
 		if condition >= 75.0:
 			continue
 		var recommendation := "inspect"
@@ -77,10 +81,12 @@ func diagnose_vehicle() -> Array[Dictionary]:
 func repair_component(part_id: String, repair_cost: int = 0) -> Dictionary:
 	if not components.has(part_id):
 		return {"ok": false, "reason": "unknown_part"}
+	if repair_cost < 0:
+		return {"ok": false, "reason": "invalid_cost"}
 	var required_tool: String = PARTS[part_id]["tool"]
 	if not bool(tools.get(required_tool, false)):
 		return {"ok": false, "reason": "missing_tool", "required_tool": required_tool}
-	var condition: float = float(components[part_id]["condition"])
+	var condition := get_component_condition(part_id)
 	if condition >= 100.0:
 		return {"ok": false, "reason": "no_repair_needed"}
 	if player_money < repair_cost:
@@ -95,13 +101,12 @@ func order_part(part_id: String, quality: String, shop_distance_m: float) -> Dic
 		return {"ok": false, "reason": "unknown_part"}
 	if not PART_QUALITY.has(quality):
 		return {"ok": false, "reason": "unknown_quality"}
-	var price: int = roundi(float(PARTS[part_id]["base_price"]) * float(PART_QUALITY[quality]["price_factor"]))
+	var price := roundi(float(PARTS[part_id]["base_price"]) * float(PART_QUALITY[quality]["price_factor"]))
 	if player_money < price:
 		return {"ok": false, "reason": "insufficient_funds", "price": price}
 	player_money -= price
 	var order_id := _next_order_id
 	_next_order_id += 1
-	# Short base delivery plus a distance-based travel time, measured in game seconds.
 	var delivery_seconds := 8.0 + maxf(shop_distance_m, 0.0) / 20.0
 	orders[order_id] = {
 		"part_id": part_id,
