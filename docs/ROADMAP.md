@@ -6,6 +6,7 @@
 - [x] Physics vehicle with steering, acceleration, and braking
 - [x] Third-person, first-person, and free-orbit cameras
 - [x] Keyboard and basic touch controls
+- [x] Source-level procedural roadside scenery, starter house, driveway, and open garage (runtime validation pending)
 - [ ] Tune suspension, grip, steering, and camera behavior on Android hardware
 - [ ] Add a proper Android export preset and verify an installable APK
 
