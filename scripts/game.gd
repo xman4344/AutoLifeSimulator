@@ -11,6 +11,11 @@ var driving_controls: Control
 var on_foot_controls: Control
 var camera_rig: Node3D
 var speed_label: Label
+var damage_label: Label
+var last_vehicle_speed_kmh: float = 0.0
+var collision_damage_cooldown: float = 0.0
+const COLLISION_DAMAGE_MIN_SPEED_KMH := 18.0
+const COLLISION_DAMAGE_COOLDOWN := 1.25
 var gear_label: Label
 var gear_button: Button
 var reverse_mode: bool = false
@@ -111,6 +116,9 @@ func _build_vehicle() -> void:
 	vehicle.rotation.y = PI / 2.0
 	vehicle.linear_damp = 0.08
 	vehicle.angular_damp = 0.7
+	vehicle.contact_monitor = true
+	vehicle.max_contacts_reported = 8
+	vehicle.body_entered.connect(_on_vehicle_body_entered)
 	add_child(vehicle)
 
 	var chassis := MeshInstance3D.new()
@@ -220,6 +228,9 @@ func _build_hud() -> void:
 	fuel_label = Label.new()
 	fuel_label.text = "Fuel: 42.0 / 55 L"
 	column.add_child(fuel_label)
+	damage_label = Label.new()
+	damage_label.text = "Body: 100% | Damage: none"
+	column.add_child(damage_label)
 	refuel_button = Button.new()
 	refuel_button.text = "Refuel"
 	refuel_button.visible = false
@@ -388,6 +399,43 @@ func _toggle_vehicle() -> void:
 		engine_button.visible = false
 		_save_game_state()
 
+func _on_vehicle_body_entered(other_body: Node3D) -> void:
+	if not is_instance_valid(vehicle) or service_system == null:
+		return
+	if other_body == null or other_body.name == "Ground":
+		return
+	if collision_damage_cooldown > 0.0:
+		return
+	var impact_speed_kmh := maxf(last_vehicle_speed_kmh, vehicle.linear_velocity.length() * 3.6)
+	if impact_speed_kmh < COLLISION_DAMAGE_MIN_SPEED_KMH:
+		return
+	var severity := clampf((impact_speed_kmh - COLLISION_DAMAGE_MIN_SPEED_KMH) / 55.0, 0.05, 1.0)
+	var body_damage := 4.0 + severity * 26.0
+	_apply_component_damage("body", body_damage)
+	_apply_component_damage("radiator", body_damage * 0.45)
+	if impact_speed_kmh >= 32.0:
+		_apply_component_damage("engine", body_damage * 0.22)
+	if impact_speed_kmh >= 42.0:
+		_apply_component_damage("wheel", body_damage * 0.30)
+		_apply_component_damage("suspension", body_damage * 0.24)
+		_apply_component_damage("steering", body_damage * 0.16)
+	collision_damage_cooldown = COLLISION_DAMAGE_COOLDOWN
+	_update_damage_display()
+	race_label.text = "Collision! Vehicle components damaged"
+	_save_game_state()
+
+func _apply_component_damage(part_id: String, damage: float) -> void:
+	var current_condition := service_system.get_component_condition(part_id)
+	service_system.set_component_condition(part_id, current_condition - damage)
+
+func _update_damage_display() -> void:
+	if not is_instance_valid(damage_label) or service_system == null:
+		return
+	var body_health := roundi(service_system.get_component_condition("body"))
+	var radiator_health := roundi(service_system.get_component_condition("radiator"))
+	var engine_health := roundi(service_system.get_component_condition("engine"))
+	damage_label.text = "Body: %d%% | Radiator: %d%% | Engine: %d%%" % [body_health, radiator_health, engine_health]
+
 func _toggle_engine() -> void:
 	if not is_driving or not is_instance_valid(vehicle):
 		return
@@ -541,6 +589,7 @@ func _load_game_state() -> void:
 	if fuel_label != null:
 		fuel_label.text = "Fuel: %.1f / %.0f L" % [fuel_liters, FUEL_CAPACITY_L]
 	_refresh_service_panel()
+	_update_damage_display()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
@@ -648,6 +697,8 @@ func _physics_process(_delta: float) -> void:
 		_save_game_state()
 	if not is_instance_valid(vehicle):
 		return
+	collision_damage_cooldown = maxf(0.0, collision_damage_cooldown - _delta)
+	last_vehicle_speed_kmh = vehicle.linear_velocity.length() * 3.6
 	if Input.is_action_just_pressed("interact"):
 		_toggle_vehicle()
 	if Input.is_action_just_pressed("camera_next"):
