@@ -3,6 +3,8 @@ name: Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -67,29 +69,29 @@ jobs:
 
       - name: Verify APK exists
         run: |
-          test -s build/AutoLifeSimulator-debug.apk
-          file build/AutoLifeSimulator-debug.apk
-          sha256sum build/AutoLifeSimulator-debug.apk
-
-      - name: Install and launch on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 31
-          arch: x86_64
-          profile: pixel_2
-          script: |
-            adb install build/AutoLifeSimulator-debug.apk
-            adb shell monkey -p com.xman4344.autolifesimulator 1
-            sleep 15
-            adb shell pidof com.xman4344.autolifesimulator
-            if adb logcat -d | grep -E "FATAL EXCEPTION|Process: com.xman4344.autolifesimulator"; then
-              exit 1
-            fi
+          test -s build/Android/AutoLifeSimulator-debug.apk
+          file build/Android/AutoLifeSimulator-debug.apk
+          sha256sum build/Android/AutoLifeSimulator-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: AutoLifeSimulator-debug-apk
-          path: build/AutoLifeSimulator-debug.apk
+          path: build/Android/AutoLifeSimulator-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Install and launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install build/Android/AutoLifeSimulator-debug.apk
+            adb shell monkey -p com.xman4344.autolifesimulator 1
+            sleep 15
+            adb shell pidof com.xman4344.autolifesimulator
+            ! adb logcat -d | grep -E "FATAL EXCEPTION|Process: com.xman4344.autolifesimulator"
