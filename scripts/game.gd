@@ -91,6 +91,7 @@ func _build_world() -> void:
 		_add_box(self, Vector3(0, 0.04, z), Vector3(0.18, 0.04, 4), Color(0.92, 0.88, 0.62))
 	for side in [-1, 1]:
 		_add_box(self, Vector3(side * 6.2, 0.03, 0), Vector3(0.25, 0.05, 150), Color(0.85, 0.85, 0.82))
+		_add_collision_box(Vector3(side * 6.55, 0.42, 0), Vector3(0.35, 0.84, 150), Color(0.62, 0.64, 0.66))
 	# Simple roadside fuel stop blockout; refuelling is distance-gated in gameplay.
 	_add_box(self, fuel_station_position + Vector3(0, -0.25, 0), Vector3(8.0, 0.5, 7.0), Color(0.30, 0.31, 0.32))
 	_add_box(self, fuel_station_position + Vector3(0, 1.7, -2.0), Vector3(3.2, 3.4, 0.25), Color(0.85, 0.78, 0.18))
@@ -107,6 +108,24 @@ func _add_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void
 	mat.albedo_color = color
 	mesh_instance.material_override = mat
 	parent.add_child(mesh_instance)
+
+func _add_collision_box(pos: Vector3, size: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh_instance.material_override = material
+	body.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	add_child(body)
 
 func _build_vehicle() -> void:
 	vehicle = VehicleBody3D.new()
@@ -399,7 +418,7 @@ func _toggle_vehicle() -> void:
 		engine_button.visible = false
 		_save_game_state()
 
-func _on_vehicle_body_entered(other_body: Node3D) -> void:
+func _on_vehicle_body_entered(other_body: Node) -> void:
 	if not is_instance_valid(vehicle) or service_system == null:
 		return
 	if other_body == null or other_body.name == "Ground":
