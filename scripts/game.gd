@@ -11,6 +11,10 @@ var driving_controls: Control
 var on_foot_controls: Control
 var camera_rig: Node3D
 var speed_label: Label
+var gear_label: Label
+var gear_button: Button
+var reverse_mode: bool = false
+var automatic_gear: int = 1
 var race_label: Label
 var service_system: VehicleServiceSystem
 var service_panel: PanelContainer
@@ -185,6 +189,9 @@ func _build_hud() -> void:
 	speed_label.text = "0 km/h"
 	speed_label.add_theme_font_size_override("font_size", 24)
 	column.add_child(speed_label)
+	gear_label = Label.new()
+	gear_label.text = "D1"
+	column.add_child(gear_label)
 	race_label = Label.new()
 	race_label.text = "TIME TRIAL  •  Gate 1/4"
 	race_label.add_theme_font_size_override("font_size", 15)
@@ -229,13 +236,18 @@ func _build_hud() -> void:
 	var controls := driving_controls as HBoxContainer
 	controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	controls.position = Vector2(-330, -115)
-	controls.size = Vector2(310, 90)
+	controls.size = Vector2(390, 90)
 	layer.add_child(controls)
 	controls.visible = false
 	_add_touch_button(controls, "◀", "steer_left")
 	_add_touch_button(controls, "▲", "accelerate")
 	_add_touch_button(controls, "▼", "brake")
 	_add_touch_button(controls, "▶", "steer_right")
+	gear_button = Button.new()
+	gear_button.text = "D / R"
+	gear_button.custom_minimum_size = Vector2(76, 76)
+	gear_button.pressed.connect(_toggle_reverse)
+	controls.add_child(gear_button)
 
 	virtual_joystick = VirtualJoystick.new()
 	virtual_joystick.name = "MovementJoystick"
@@ -278,6 +290,9 @@ func _toggle_vehicle() -> void:
 			race_label.text = "Stop the vehicle before entering"
 			return
 		is_driving = true
+		reverse_mode = false
+		automatic_gear = 1
+		gear_label.text = "D1"
 		player.controls_enabled = false
 		player.visible = false
 		var player_collision := player.get_node_or_null("CollisionShape3D") as CollisionShape3D
@@ -310,6 +325,35 @@ func _toggle_vehicle() -> void:
 		driving_controls.visible = false
 		on_foot_controls.visible = true
 		virtual_joystick.visible = true
+
+func _toggle_reverse() -> void:
+	if not is_driving or not is_instance_valid(vehicle):
+		return
+	if vehicle.linear_velocity.length() > 1.5:
+		race_label.text = "Stop before selecting reverse"
+		return
+	reverse_mode = not reverse_mode
+	automatic_gear = 1
+	gear_label.text = "R" if reverse_mode else "D1"
+
+func _update_automatic_gear(speed_kmh: float) -> void:
+	if reverse_mode:
+		gear_label.text = "R"
+		return
+	# Small hysteresis avoids rapid gear changes around a shift threshold.
+	if automatic_gear == 1 and speed_kmh > 19.0:
+		automatic_gear = 2
+	elif automatic_gear == 2 and speed_kmh < 14.0:
+		automatic_gear = 1
+	elif automatic_gear == 2 and speed_kmh > 39.0:
+		automatic_gear = 3
+	elif automatic_gear == 3 and speed_kmh < 33.0:
+		automatic_gear = 2
+	elif automatic_gear == 3 and speed_kmh > 66.0:
+		automatic_gear = 4
+	elif automatic_gear == 4 and speed_kmh < 58.0:
+		automatic_gear = 3
+	gear_label.text = "D%d" % automatic_gear
 
 func _find_safe_exit_position() -> Vector3:
 	var origin := vehicle.global_position + Vector3.UP * 0.9
@@ -396,6 +440,7 @@ func _physics_process(_delta: float) -> void:
 	var engine_health := service_system.get_component_condition("engine") / 100.0
 	var steering_health := service_system.get_component_condition("steering") / 100.0
 	var speed_kmh := vehicle.linear_velocity.length() * 3.6
+	_update_automatic_gear(speed_kmh)
 	# Reduce steering lock progressively as speed rises to avoid twitchy high-speed input.
 	var speed_steering_factor := lerpf(1.0, 0.42, clampf(speed_kmh / 120.0, 0.0, 1.0))
 	var steering_limit := 0.42 * steering_health * speed_steering_factor
@@ -405,8 +450,12 @@ func _physics_process(_delta: float) -> void:
 		steering_input * steering_limit,
 		steering_response * get_physics_process_delta_time()
 	)
-	# Brake input takes priority over throttle; do not drive against the brakes.
-	vehicle.engine_force = throttle * 1250.0 * engine_health if braking < 0.05 else 0.0
+	# Four forward ratios reduce wheel force as speed increases.
+	var gear_force_factors := [1.0, 0.76, 0.57, 0.43]
+	var drive_force := 700.0 if reverse_mode else 1250.0 * float(gear_force_factors[automatic_gear - 1])
+	var direction_sign := -1.0 if reverse_mode else 1.0
+	# Brake input takes priority over throttle; reverse is selected separately at a stop.
+	vehicle.engine_force = throttle * drive_force * engine_health * direction_sign if braking < 0.05 else 0.0
 	vehicle.brake = braking * 38.0
 	if Input.is_action_just_pressed("reset_vehicle"):
 		vehicle.global_position = Vector3(14.0, 0.62, 7.5)
