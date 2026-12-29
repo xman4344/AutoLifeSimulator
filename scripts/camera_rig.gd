@@ -1,7 +1,7 @@
 extends Node3D
 ## Camera modes: 0 = third person, 1 = first person, 2 = free orbit.
 
-@export var target: VehicleBody3D
+@export var target: Node3D
 var camera: Camera3D
 var mode := 0
 var orbit_yaw := 0.0
