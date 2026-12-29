@@ -19,6 +19,9 @@
 ## Phase 3 — Simulation systems
 - [ ] Traffic vehicles and pedestrian-safe test scenarios
 - [ ] Vehicle damage and repair
+  - [x] Initial service/parts gameplay logic added on `gpt/vehicle-service-foundation` (not yet integrated or runtime-tested)
+  - [ ] Connect diagnosis, repair, parts ordering, delivery, and installation to the in-game UI and vehicle state
+  - [ ] Add persistence and verify repair outcomes in Godot
 - [ ] Fuel, service, and maintenance systems
 - [ ] Time and weather systems
 
