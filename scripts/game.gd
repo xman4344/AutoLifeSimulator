@@ -5,10 +5,14 @@ var vehicle: VehicleBody3D
 var camera_rig: Node3D
 var speed_label: Label
 var race_label: Label
+var service_system: VehicleServiceSystem
+var service_panel: PanelContainer
+var service_report_label: Label
 
 func _ready() -> void:
 	_build_world()
 	_build_vehicle()
+	_build_service_system()
 	_build_camera()
 	_build_hud()
 	_build_time_trial()
@@ -48,7 +52,6 @@ func _build_world() -> void:
 	ground.add_child(ground_collision)
 	add_child(ground)
 
-	# Simple practice road and visible lane markings.
 	_add_box(self, Vector3(0, -0.02, 0), Vector3(12, 0.08, 150), Color(0.12, 0.13, 0.15))
 	for z in range(-70, 75, 10):
 		_add_box(self, Vector3(0, 0.04, z), Vector3(0.18, 0.04, 4), Color(0.92, 0.88, 0.62))
@@ -127,6 +130,12 @@ func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	visual.material_override = rubber
 	wheel.add_child(visual)
 
+func _build_service_system() -> void:
+	service_system = VehicleServiceSystem.new()
+	service_system.name = "VehicleServiceSystem"
+	add_child(service_system)
+	service_system.vehicle_service_changed.connect(_refresh_service_panel)
+
 func _build_camera() -> void:
 	camera_rig = Node3D.new()
 	camera_rig.name = "CameraRig"
@@ -158,6 +167,35 @@ func _build_hud() -> void:
 	camera_button.text = "Change camera"
 	camera_button.pressed.connect(func(): camera_rig.next_mode())
 	column.add_child(camera_button)
+	var service_button := Button.new()
+	service_button.text = "Vehicle service / Diagnose"
+	service_button.pressed.connect(_toggle_service_panel)
+	column.add_child(service_button)
+
+	service_panel = PanelContainer.new()
+	service_panel.position = Vector2(18, 125)
+	service_panel.custom_minimum_size = Vector2(310, 230)
+	service_panel.visible = false
+	layer.add_child(service_panel)
+	var service_column := VBoxContainer.new()
+	service_panel.add_child(service_column)
+	var service_title := Label.new()
+	service_title.text = "VEHICLE DIAGNOSTICS"
+	service_title.add_theme_font_size_override("font_size", 18)
+	service_column.add_child(service_title)
+	service_report_label = Label.new()
+	service_report_label.text = "Press Diagnose to inspect vehicle components."
+	service_report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	service_column.add_child(service_report_label)
+	var diagnose_button := Button.new()
+	diagnose_button.text = "Diagnose vehicle"
+	diagnose_button.pressed.connect(_refresh_service_panel)
+	service_column.add_child(diagnose_button)
+	var close_button := Button.new()
+	close_button.text = "Close"
+	close_button.pressed.connect(func(): service_panel.visible = false)
+	service_column.add_child(close_button)
+
 	var controls := HBoxContainer.new()
 	controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	controls.position = Vector2(-330, -115)
@@ -167,6 +205,30 @@ func _build_hud() -> void:
 	_add_touch_button(controls, "▲", "accelerate")
 	_add_touch_button(controls, "▼", "brake")
 	_add_touch_button(controls, "▶", "steer_right")
+
+func _toggle_service_panel() -> void:
+	service_panel.visible = not service_panel.visible
+	if service_panel.visible:
+		_refresh_service_panel()
+
+func _refresh_service_panel() -> void:
+	if service_report_label == null or service_system == null:
+		return
+	var lines := PackedStringArray()
+	lines.append("Cash: $%d" % service_system.player_money)
+	var report := service_system.diagnose_vehicle()
+	if report.is_empty():
+		lines.append("No faults detected. All tracked components are above 75%.")
+	else:
+		lines.append("Issues found:")
+		for item in report:
+			lines.append("%s — %d%% — %s" % [
+				String(item["name"]),
+				roundi(float(item["condition"])),
+				String(item["recommendation"]).replace("_", " ")
+			])
+	lines.append("Repairs and parts installation require the matching tool.")
+	service_report_label.text = "\n".join(lines)
 
 func _build_time_trial() -> void:
 	var race_manager := Node.new()
@@ -200,9 +262,11 @@ func _physics_process(_delta: float) -> void:
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
 	var steering_input := Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
-	vehicle.engine_force = throttle * 1250.0
+	var engine_health := service_system.get_component_condition("engine") / 100.0
+	var steering_health := service_system.get_component_condition("steering") / 100.0
+	vehicle.engine_force = throttle * 1250.0 * engine_health
 	vehicle.brake = braking * 45.0
-	vehicle.steering = move_toward(vehicle.steering, steering_input * 0.42, 1.8 * get_physics_process_delta_time())
+	vehicle.steering = move_toward(vehicle.steering, steering_input * 0.42 * steering_health, 1.8 * get_physics_process_delta_time())
 	if Input.is_action_just_pressed("camera_next"):
 		camera_rig.next_mode()
 	if Input.is_action_just_pressed("reset_vehicle"):
