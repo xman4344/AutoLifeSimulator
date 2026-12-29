@@ -141,7 +141,6 @@ func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 func _build_player() -> void:
 	player = PlayerCharacter.new()
 	player.name = "PlayerCharacter"
-	player.set_script(load("res://scripts/player_character.gd"))
 	player.position = Vector3(3.2, 0.05, 0.0)
 	add_child(player)
 
@@ -225,7 +224,6 @@ func _build_hud() -> void:
 
 	virtual_joystick = VirtualJoystick.new()
 	virtual_joystick.name = "MovementJoystick"
-	virtual_joystick.set_script(load("res://scripts/virtual_joystick.gd"))
 	virtual_joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	virtual_joystick.position = Vector2(28, -178)
 	virtual_joystick.size = Vector2(148, 148)
