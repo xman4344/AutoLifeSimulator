@@ -73,6 +73,14 @@ jobs:
           file build/Android/AutoLifeSimulator-debug.apk
           sha256sum build/Android/AutoLifeSimulator-debug.apk
 
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoLifeSimulator-debug-apk
+          path: build/Android/AutoLifeSimulator-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -88,10 +96,3 @@ jobs:
               exit 1
             fi
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: AutoLifeSimulator-debug-apk
-          path: build/Android/AutoLifeSimulator-debug.apk
-          if-no-files-found: error
-          retention-days: 14
