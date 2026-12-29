@@ -427,7 +427,11 @@ func _on_vehicle_body_entered(other_body: Node) -> void:
 		return
 	if collision_damage_cooldown > 0.0:
 		return
-	var impact_speed_kmh := maxf(last_vehicle_speed_kmh, vehicle.linear_velocity.length() * 3.6)
+	var other_velocity := Vector3.ZERO
+	if other_body is RigidBody3D:
+		other_velocity = (other_body as RigidBody3D).linear_velocity
+	var relative_impact_speed_kmh := (vehicle.linear_velocity - other_velocity).length() * 3.6
+	var impact_speed_kmh := maxf(last_vehicle_speed_kmh, relative_impact_speed_kmh)
 	if impact_speed_kmh < COLLISION_DAMAGE_MIN_SPEED_KMH:
 		return
 	var severity := clampf((impact_speed_kmh - COLLISION_DAMAGE_MIN_SPEED_KMH) / 55.0, 0.05, 1.0)
@@ -442,8 +446,8 @@ func _on_vehicle_body_entered(other_body: Node) -> void:
 		_apply_component_damage("steering", body_damage * 0.16)
 	collision_damage_cooldown = COLLISION_DAMAGE_COOLDOWN
 	_update_damage_display()
-	race_label.text = "Collision! Vehicle components damaged"
 	_save_game_state()
+	race_label.text = "Collision! Vehicle components damaged"
 
 func _apply_component_damage(part_id: String, damage: float) -> void:
 	var current_condition := service_system.get_component_condition(part_id)
@@ -455,7 +459,24 @@ func _update_damage_display() -> void:
 	var body_health := roundi(service_system.get_component_condition("body"))
 	var radiator_health := roundi(service_system.get_component_condition("radiator"))
 	var engine_health := roundi(service_system.get_component_condition("engine"))
-	damage_label.text = "Body: %d%% | Radiator: %d%% | Engine: %d%%" % [body_health, radiator_health, engine_health]
+	var wheel_health := roundi(service_system.get_component_condition("wheel"))
+	var suspension_health := roundi(service_system.get_component_condition("suspension"))
+	var steering_health := roundi(service_system.get_component_condition("steering"))
+	damage_label.text = "Body %d | Rad %d | Eng %d\nWheel %d | Susp %d | Steer %d" % [
+		body_health, radiator_health, engine_health, wheel_health, suspension_health, steering_health
+	]
+
+func _update_vehicle_damage_effects() -> void:
+	if service_system == null or not is_instance_valid(vehicle):
+		return
+	var wheel_health := service_system.get_component_condition("wheel") / 100.0
+	var suspension_health := service_system.get_component_condition("suspension") / 100.0
+	for child in vehicle.get_children():
+		if child is VehicleWheel3D:
+			var wheel := child as VehicleWheel3D
+			wheel.wheel_friction_slip = lerpf(1.4, 5.5, wheel_health)
+			wheel.suspension_stiffness = lerpf(10.0, 28.0, suspension_health)
+			wheel.suspension_max_force = lerpf(2400.0, 6000.0, suspension_health)
 
 func _toggle_engine() -> void:
 	if not is_driving or not is_instance_valid(vehicle):
@@ -720,6 +741,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	collision_damage_cooldown = maxf(0.0, collision_damage_cooldown - _delta)
 	last_vehicle_speed_kmh = vehicle.linear_velocity.length() * 3.6
+	_update_vehicle_damage_effects()
 	if Input.is_action_just_pressed("interact"):
 		_toggle_vehicle()
 	if Input.is_action_just_pressed("camera_next"):
