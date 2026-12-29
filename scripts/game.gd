@@ -91,7 +91,9 @@ func _build_world() -> void:
 		_add_box(self, Vector3(0, 0.04, z), Vector3(0.18, 0.04, 4), Color(0.92, 0.88, 0.62))
 	for side in [-1, 1]:
 		_add_box(self, Vector3(side * 6.2, 0.03, 0), Vector3(0.25, 0.05, 150), Color(0.85, 0.85, 0.82))
-		_add_collision_box(Vector3(side * 6.55, 0.42, 0), Vector3(0.35, 0.84, 150), Color(0.62, 0.64, 0.66))
+		# Leave a wide opening near the spawn so the player can enter the road.
+		for segment_z in [-47.5, 47.5]:
+			_add_collision_box(Vector3(side * 6.55, 0.42, segment_z), Vector3(0.35, 0.84, 55), Color(0.62, 0.64, 0.66))
 	# Simple roadside fuel stop blockout; refuelling is distance-gated in gameplay.
 	_add_box(self, fuel_station_position + Vector3(0, -0.25, 0), Vector3(8.0, 0.5, 7.0), Color(0.30, 0.31, 0.32))
 	_add_box(self, fuel_station_position + Vector3(0, 1.7, -2.0), Vector3(3.2, 3.4, 0.25), Color(0.85, 0.78, 0.18))
