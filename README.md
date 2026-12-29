@@ -6,6 +6,7 @@ An open-source Android-first vehicle driving simulator prototype built with **Go
 
 - A procedural low-poly classic Mercedes-Benz W123-inspired sedan visual.
 - Godot VehicleBody3D chassis with front steering and rear-wheel traction.
+- Prototype automatic 4-speed forward gearbox, reverse selection, RPM estimate, and gear/speed HUD.
 - Third-person chase camera, first-person camera, and free orbit camera.
 - Keyboard controls for desktop testing.
 - On-screen touch controls for Android.
