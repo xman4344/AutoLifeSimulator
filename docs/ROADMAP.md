@@ -27,6 +27,8 @@
   - [x] Apply engine and steering component condition to vehicle acceleration and steering response
   - [ ] Add interactive repair, parts ordering, courier delivery, and installation screens
   - [x] Add source-level collision-triggered damage to body, radiator, engine, wheel, suspension, and steering; component condition uses existing save data
+  - [x] Apply wheel-condition changes to tire grip and suspension-condition changes to suspension stiffness/force
+  - [ ] Add radiator temperature/overheating behavior and visible body deformation
   - [ ] Tune impact thresholds, damage amounts, and handling effects after Godot runtime testing
   - [ ] Verify all service flows in Godot and on Android
   - [x] Add source-level persistence for player money, vehicle/player positions, fuel, component condition, and owned tools
