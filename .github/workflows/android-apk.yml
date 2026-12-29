@@ -67,10 +67,20 @@ jobs:
           echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
 
       - name: Import project and validate GDScript
+        shell: bash
         run: |
+          set -o pipefail
           godot --version
-          godot --headless --editor --path . --quit
-          godot --headless --path . --quit-after 10
+          godot --headless --editor --path . --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          if grep -q "SCRIPT ERROR:" "$RUNNER_TEMP/godot-import.log"; then
+            echo "GDScript errors were reported during project import."
+            exit 1
+          fi
+          godot --headless --path . --quit-after 10 2>&1 | tee "$RUNNER_TEMP/godot-run.log"
+          if grep -q "SCRIPT ERROR:" "$RUNNER_TEMP/godot-run.log"; then
+            echo "GDScript errors were reported during headless startup."
+            exit 1
+          fi
 
       - name: Prepare export directory
         run: mkdir -p build
