@@ -157,6 +157,7 @@ func _build_camera() -> void:
 	camera_rig.set_script(load("res://scripts/camera_rig.gd"))
 	camera_rig.set("target", player)
 	add_child(camera_rig)
+	player.movement_camera = camera_rig.get_node_or_null("Camera3D") as Camera3D
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
