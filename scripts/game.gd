@@ -7,6 +7,8 @@ var is_driving: bool = false
 var virtual_joystick: VirtualJoystick
 var run_button: Button
 var enter_exit_button: Button
+var driving_controls: Control
+var on_foot_controls: Control
 var camera_rig: Node3D
 var speed_label: Label
 var race_label: Label
@@ -209,11 +211,13 @@ func _build_hud() -> void:
 	close_button.pressed.connect(func(): service_panel.visible = false)
 	service_column.add_child(close_button)
 
-	var controls := HBoxContainer.new()
+	driving_controls = HBoxContainer.new()
+	var controls := driving_controls as HBoxContainer
 	controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	controls.position = Vector2(-330, -115)
 	controls.size = Vector2(310, 90)
 	layer.add_child(controls)
+	controls.visible = false
 	_add_touch_button(controls, "◀", "steer_left")
 	_add_touch_button(controls, "▲", "accelerate")
 	_add_touch_button(controls, "▼", "brake")
@@ -228,7 +232,8 @@ func _build_hud() -> void:
 	layer.add_child(virtual_joystick)
 	virtual_joystick.value_changed.connect(_on_joystick_changed)
 
-	var action_column := VBoxContainer.new()
+	on_foot_controls = VBoxContainer.new()
+	var action_column := on_foot_controls as VBoxContainer
 	action_column.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	action_column.position = Vector2(-175, -205)
 	action_column.size = Vector2(145, 180)
@@ -265,6 +270,8 @@ func _toggle_vehicle() -> void:
 			player_collision.disabled = true
 		camera_rig.set("target", vehicle)
 		enter_exit_button.text = "Exit vehicle"
+		driving_controls.visible = true
+		on_foot_controls.visible = false
 	else:
 		is_driving = false
 		player.global_position = vehicle.global_position + vehicle.global_transform.basis.x * 2.4 + Vector3.UP * 0.15
@@ -277,6 +284,8 @@ func _toggle_vehicle() -> void:
 			player_collision.disabled = false
 		camera_rig.set("target", player)
 		enter_exit_button.text = "Enter vehicle"
+		driving_controls.visible = false
+		on_foot_controls.visible = true
 
 func _toggle_service_panel() -> void:
 	service_panel.visible = not service_panel.visible
