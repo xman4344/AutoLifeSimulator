@@ -1,5 +1,5 @@
 extends Node3D
-## Builds a small test track and a drivable vehicle at runtime.
+## Builds the practice world and a first procedural classic Mercedes W123 body.
 
 var vehicle: VehicleBody3D
 var camera_rig: Node3D
@@ -48,7 +48,6 @@ func _build_world() -> void:
 	ground.add_child(ground_collision)
 	add_child(ground)
 
-	# Simple practice road and visible lane markings.
 	_add_box(self, Vector3(0, -0.02, 0), Vector3(12, 0.08, 150), Color(0.12, 0.13, 0.15))
 	for z in range(-70, 75, 10):
 		_add_box(self, Vector3(0, 0.04, z), Vector3(0.18, 0.04, 4), Color(0.92, 0.88, 0.62))
@@ -66,37 +65,86 @@ func _add_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void
 	mesh_instance.material_override = mat
 	parent.add_child(mesh_instance)
 
+func _add_vehicle_box(parent: Node3D, part_name: String, pos: Vector3, size: Vector3, color: Color, metallic: float = 0.0, roughness: float = 0.42) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	part.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	part.material_override = material
+	parent.add_child(part)
+	return part
+
 func _build_vehicle() -> void:
 	vehicle = VehicleBody3D.new()
-	vehicle.name = "PlayerVehicle"
-	vehicle.mass = 1150.0
+	vehicle.name = "MercedesW123"
+	vehicle.mass = 1450.0
 	vehicle.position = Vector3(0, 1.0, 0)
 	vehicle.linear_damp = 0.08
 	vehicle.angular_damp = 0.7
 	add_child(vehicle)
 
-	var chassis := MeshInstance3D.new()
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(1.9, 0.55, 4.0)
-	chassis.mesh = body_mesh
-	chassis.position = Vector3(0, 0.35, 0)
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.12, 0.42, 0.78)
-	body_mat.metallic = 0.35
-	body_mat.roughness = 0.32
-	chassis.material_override = body_mat
-	vehicle.add_child(chassis)
+	# One continuous collision volume keeps the visual trim from affecting physics.
+	var chassis_collision := CollisionShape3D.new()
+	chassis_collision.name = "ChassisCollision"
+	var chassis_shape := BoxShape3D.new()
+	chassis_shape.size = Vector3(1.82, 0.62, 4.55)
+	chassis_collision.shape = chassis_shape
+	chassis_collision.position = Vector3(0, 0.28, 0)
+	vehicle.add_child(chassis_collision)
 
-	var cabin := MeshInstance3D.new()
-	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.55, 0.65, 1.8)
-	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0, 0.92, -0.15)
-	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.08, 0.15, 0.2, 0.82)
-	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cabin.material_override = glass_mat
-	vehicle.add_child(cabin)
+	# Classic three-box W123 silhouette: long bonnet, upright cabin and boot.
+	var paint := Color(0.72, 0.74, 0.72)
+	var dark_trim := Color(0.10, 0.12, 0.13)
+	var chrome := Color(0.72, 0.75, 0.77)
+	var glass := Color(0.055, 0.12, 0.16)
+	var rubber := Color(0.025, 0.028, 0.03)
+
+	_add_vehicle_box(vehicle, "LowerBody", Vector3(0, 0.32, 0), Vector3(1.88, 0.48, 4.55), paint, 0.48, 0.3)
+	_add_vehicle_box(vehicle, "Bonnet", Vector3(0, 0.59, -1.48), Vector3(1.84, 0.16, 1.42), paint, 0.48, 0.3)
+	_add_vehicle_box(vehicle, "Boot", Vector3(0, 0.59, 1.67), Vector3(1.82, 0.16, 1.12), paint, 0.48, 0.3)
+	_add_vehicle_box(vehicle, "Roof", Vector3(0, 1.29, 0.12), Vector3(1.57, 0.14, 1.88), paint, 0.42, 0.32)
+	_add_vehicle_box(vehicle, "FrontPillarLeft", Vector3(-0.72, 1.00, -0.78), Vector3(0.10, 0.62, 0.12), paint)
+	_add_vehicle_box(vehicle, "FrontPillarRight", Vector3(0.72, 1.00, -0.78), Vector3(0.10, 0.62, 0.12), paint)
+	_add_vehicle_box(vehicle, "RearPillarLeft", Vector3(-0.72, 1.00, 0.99), Vector3(0.10, 0.62, 0.12), paint)
+	_add_vehicle_box(vehicle, "RearPillarRight", Vector3(0.72, 1.00, 0.99), Vector3(0.10, 0.62, 0.12), paint)
+
+	# Side window glazing and the central B-pillars.
+	for side in [-1, 1]:
+		_add_vehicle_box(vehicle, "FrontSideGlass", Vector3(side * 0.79, 1.12, -0.35), Vector3(0.035, 0.42, 0.72), glass)
+		_add_vehicle_box(vehicle, "RearSideGlass", Vector3(side * 0.79, 1.12, 0.57), Vector3(0.035, 0.42, 0.62), glass)
+		_add_vehicle_box(vehicle, "B_Pillar", Vector3(side * 0.79, 1.10, 0.12), Vector3(0.07, 0.52, 0.09), dark_trim)
+		_add_vehicle_box(vehicle, "ChromeBeltline", Vector3(side * 0.947, 0.53, 0.05), Vector3(0.025, 0.035, 3.65), chrome, 0.8, 0.22)
+		_add_vehicle_box(vehicle, "DoorHandleFront", Vector3(side * 0.96, 0.68, -0.48), Vector3(0.035, 0.045, 0.18), chrome, 0.8, 0.2)
+		_add_vehicle_box(vehicle, "DoorHandleRear", Vector3(side * 0.96, 0.68, 0.78), Vector3(0.035, 0.045, 0.18), chrome, 0.8, 0.2)
+		_add_vehicle_box(vehicle, "SideMirror", Vector3(side * 0.98, 1.02, -0.82), Vector3(0.20, 0.12, 0.16), chrome, 0.75, 0.2)
+
+	# Windscreen and rear glass are angled only approximately in this blockout.
+	_add_vehicle_box(vehicle, "Windscreen", Vector3(0, 1.10, -0.83), Vector3(1.38, 0.43, 0.035), glass)
+	_add_vehicle_box(vehicle, "RearWindow", Vector3(0, 1.10, 1.08), Vector3(1.38, 0.40, 0.035), glass)
+
+	# Chrome bumpers, grille and the paired rectangular headlamps.
+	_add_vehicle_box(vehicle, "FrontBumperChrome", Vector3(0, 0.35, -2.34), Vector3(1.98, 0.16, 0.14), chrome, 0.85, 0.18)
+	_add_vehicle_box(vehicle, "RearBumperChrome", Vector3(0, 0.35, 2.34), Vector3(1.98, 0.16, 0.14), chrome, 0.85, 0.18)
+	_add_vehicle_box(vehicle, "FrontGrilleFrame", Vector3(0, 0.69, -2.30), Vector3(0.78, 0.42, 0.055), chrome, 0.85, 0.2)
+	_add_vehicle_box(vehicle, "GrilleDarkInset", Vector3(0, 0.69, -2.335), Vector3(0.68, 0.33, 0.025), dark_trim)
+	for y in range(5):
+		_add_vehicle_box(vehicle, "GrilleSlat", Vector3(0, 0.56 + float(y) * 0.065, -2.355), Vector3(0.64, 0.018, 0.018), chrome, 0.8, 0.2)
+	for side in [-1, 1]:
+		_add_vehicle_box(vehicle, "HeadlampOuter", Vector3(side * 0.67, 0.72, -2.30), Vector3(0.42, 0.34, 0.08), chrome, 0.8, 0.2)
+		_add_vehicle_box(vehicle, "HeadlampLens", Vector3(side * 0.67, 0.72, -2.35), Vector3(0.34, 0.26, 0.035), Color(0.88, 0.88, 0.76), 0.15, 0.18)
+		_add_vehicle_box(vehicle, "TailLamp", Vector3(side * 0.72, 0.65, 2.31), Vector3(0.30, 0.30, 0.07), Color(0.62, 0.035, 0.025))
+		_add_vehicle_box(vehicle, "FrontIndicator", Vector3(side * 0.82, 0.55, -2.30), Vector3(0.16, 0.12, 0.06), Color(0.95, 0.48, 0.08))
+		_add_vehicle_box(vehicle, "WheelArchTrimFront", Vector3(side * 0.93, 0.23, -1.35), Vector3(0.035, 0.035, 0.95), chrome, 0.7, 0.25)
+		_add_vehicle_box(vehicle, "WheelArchTrimRear", Vector3(side * 0.93, 0.23, 1.35), Vector3(0.035, 0.035, 0.95), chrome, 0.7, 0.25)
+
+	_add_vehicle_box(vehicle, "FrontLicensePlate", Vector3(0, 0.39, -2.42), Vector3(0.42, 0.12, 0.025), Color(0.86, 0.86, 0.80))
+	_add_vehicle_box(vehicle, "RearLicensePlate", Vector3(0, 0.39, 2.42), Vector3(0.42, 0.12, 0.025), Color(0.86, 0.86, 0.80))
 
 	_add_wheel(Vector3(-0.98, 0.0, -1.35), true, false)
 	_add_wheel(Vector3(0.98, 0.0, -1.35), true, false)
@@ -106,24 +154,24 @@ func _build_vehicle() -> void:
 func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	var wheel := VehicleWheel3D.new()
 	wheel.position = pos
-	wheel.wheel_radius = 0.38
-	wheel.wheel_rest_length = 0.18
-	wheel.suspension_stiffness = 28.0
-	wheel.damping_compression = 0.35
-	wheel.damping_relaxation = 0.45
+	wheel.wheel_radius = 0.34
+	wheel.wheel_rest_length = 0.20
+	wheel.suspension_stiffness = 24.0
+	wheel.damping_compression = 0.38
+	wheel.damping_relaxation = 0.52
 	wheel.use_as_steering = steering
 	wheel.use_as_traction = traction
-	wheel.wheel_friction_slip = 3.0
+	wheel.wheel_friction_slip = 3.2
 	vehicle.add_child(wheel)
 	var visual := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = 0.36
-	cylinder.bottom_radius = 0.36
+	cylinder.top_radius = 0.34
+	cylinder.bottom_radius = 0.34
 	cylinder.height = 0.22
 	visual.mesh = cylinder
 	visual.rotation_degrees.z = 90
 	var rubber := StandardMaterial3D.new()
-	rubber.albedo_color = Color(0.035, 0.04, 0.045)
+	rubber.albedo_color = Color(0.025, 0.028, 0.03)
 	visual.material_override = rubber
 	wheel.add_child(visual)
 
