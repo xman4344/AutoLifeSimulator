@@ -429,6 +429,8 @@ func _physics_process(_delta: float) -> void:
 		_toggle_vehicle()
 	if Input.is_action_just_pressed("camera_next"):
 		camera_rig.next_mode()
+	if Input.is_action_just_pressed("gear_reverse"):
+		_toggle_reverse()
 	if not is_driving:
 		vehicle.engine_force = 0.0
 		vehicle.brake = 8.0
