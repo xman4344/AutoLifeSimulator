@@ -126,12 +126,15 @@ func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	wheel.position = pos
 	wheel.wheel_radius = 0.38
 	wheel.wheel_rest_length = 0.18
+	wheel.suspension_travel = 0.20
 	wheel.suspension_stiffness = 28.0
-	wheel.damping_compression = 0.35
-	wheel.damping_relaxation = 0.45
+	wheel.suspension_max_force = 6000.0
+	wheel.damping_compression = 0.83
+	wheel.damping_relaxation = 0.88
 	wheel.use_as_steering = steering
 	wheel.use_as_traction = traction
-	wheel.wheel_friction_slip = 3.0
+	wheel.wheel_friction_slip = 5.5
+	wheel.wheel_roll_influence = 0.08
 	vehicle.add_child(wheel)
 	var visual := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
