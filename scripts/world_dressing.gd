@@ -8,6 +8,7 @@ func _ready() -> void:
 	_build_lamps()
 	_build_gas_station()
 	_build_roadside_signs()
+	_build_home_area()
 
 func _material(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -99,3 +100,65 @@ func _build_roadside_signs() -> void:
 		var color: Color = data[1]
 		_cylinder(self, pos + Vector3(0, -0.75, 0), 0.07, 1.5, Color(0.30, 0.31, 0.30))
 		_box(self, pos, Vector3(2.5, 0.85, 0.12), color)
+
+func _solid_box(parent: Node3D, position: Vector3, size: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.position = position
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.material_override = _material(color)
+	body.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	parent.add_child(body)
+
+func _build_home_area() -> void:
+	var home := Node3D.new()
+	home.name = "PlayerHomeAndGarage"
+	add_child(home)
+
+	# Driveway connects the private parking area to the main road.
+	_box(home, Vector3(10.2, 0.015, 8.0), Vector3(8.5, 0.10, 7.0), Color(0.34, 0.34, 0.32))
+	_box(home, Vector3(10.2, 0.075, 8.0), Vector3(8.5, 0.025, 0.18), Color(0.72, 0.70, 0.62))
+
+	# Compact starter house, with visible door and windows.
+	var house := Node3D.new()
+	house.name = "StarterHouse"
+	house.position = Vector3(23.0, 0.0, 13.0)
+	home.add_child(house)
+	_solid_box(house, Vector3(0, 1.65, 0), Vector3(10.0, 3.3, 7.0), Color(0.72, 0.65, 0.52))
+	_box(house, Vector3(0, 3.55, 0), Vector3(10.8, 0.38, 7.8), Color(0.28, 0.19, 0.16))
+	_box(house, Vector3(0, 3.88, 0), Vector3(10.2, 0.22, 7.3), Color(0.34, 0.22, 0.18))
+	_box(house, Vector3(-2.8, 1.8, -3.56), Vector3(1.55, 1.25, 0.08), Color(0.18, 0.35, 0.43))
+	_box(house, Vector3(2.8, 1.8, -3.56), Vector3(1.55, 1.25, 0.08), Color(0.18, 0.35, 0.43))
+	_box(house, Vector3(0, 1.1, -3.58), Vector3(1.15, 2.2, 0.12), Color(0.28, 0.16, 0.10))
+	_box(house, Vector3(0, 0.12, 3.65), Vector3(11.5, 0.24, 8.5), Color(0.24, 0.31, 0.22))
+
+	# Open-front garage with roof, side walls and a visible tool/storage area.
+	var garage := Node3D.new()
+	garage.name = "PlayerGarage"
+	garage.position = Vector3(14.0, 0.0, 7.5)
+	home.add_child(garage)
+	_solid_box(garage, Vector3(-3.0, 1.55, 0), Vector3(0.35, 3.1, 7.0), Color(0.66, 0.68, 0.65))
+	_solid_box(garage, Vector3(3.0, 1.55, 0), Vector3(0.35, 3.1, 7.0), Color(0.66, 0.68, 0.65))
+	_solid_box(garage, Vector3(0, 1.55, 3.35), Vector3(6.3, 3.1, 0.3), Color(0.62, 0.64, 0.61))
+	_solid_box(garage, Vector3(0, 3.18, 0), Vector3(6.6, 0.28, 7.4), Color(0.22, 0.27, 0.30))
+	_box(garage, Vector3(0, 0.08, 0), Vector3(6.4, 0.16, 7.2), Color(0.42, 0.42, 0.39))
+	_box(garage, Vector3(-2.72, 1.05, 2.9), Vector3(0.18, 1.8, 0.12), Color(0.12, 0.15, 0.17))
+	_box(garage, Vector3(-2.35, 1.05, 2.9), Vector3(0.18, 1.8, 0.12), Color(0.12, 0.15, 0.17))
+	_box(garage, Vector3(2.35, 1.05, 2.9), Vector3(0.18, 1.8, 0.12), Color(0.12, 0.15, 0.17))
+	_box(garage, Vector3(2.72, 1.05, 2.9), Vector3(0.18, 1.8, 0.12), Color(0.12, 0.15, 0.17))
+	_box(garage, Vector3(-2.25, 0.75, -2.7), Vector3(0.9, 1.5, 0.55), Color(0.55, 0.30, 0.10))
+	_box(garage, Vector3(-1.25, 0.75, -2.7), Vector3(0.9, 1.5, 0.55), Color(0.12, 0.28, 0.42))
+	_box(garage, Vector3(2.0, 1.0, -2.7), Vector3(0.9, 2.0, 0.08), Color(0.18, 0.20, 0.20))
+
+	# Yard boundary markers and a small tree beside the house.
+	for z in [3.0, 19.0]:
+		_cylinder(home, Vector3(29.0, 0.55, z), 0.10, 1.1, Color(0.48, 0.43, 0.34))
+	_cylinder(home, Vector3(30.0, 1.1, 16.0), 0.18, 2.2, Color(0.25, 0.15, 0.09))
+	_sphere(home, Vector3(30.0, 3.1, 16.0), Vector3(1.5, 2.0, 1.5), Color(0.12, 0.30, 0.16))
