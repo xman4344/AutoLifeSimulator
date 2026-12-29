@@ -26,10 +26,12 @@
   - [ ] Add interactive repair, parts ordering, courier delivery, and installation screens
   - [ ] Add collision-driven component damage and persistence
   - [ ] Verify all service flows in Godot and on Android
-  - [ ] Add persistence and verify repair outcomes in Godot
+  - [x] Add source-level persistence for player money, vehicle/player positions, fuel, component condition, and owned tools
+  - [ ] Verify save/load, app pause/resume, and repair outcomes in Godot and on Android
 - [x] Initial fuel level, throttle/speed-based consumption, low-fuel warning, and empty-tank engine cutoff added at source level
 - [x] Roadside fuel-stop blockout with stopped/nearby refuelling and payment from player funds
-- [ ] Persist fuel level and tune consumption/refuelling after Godot runtime and Android testing
+- [x] Persist fuel level through versioned ConfigFile save data, manual save, 15-second autosave, and application-pause/close notifications (source-level)
+- [ ] Verify save/load and tune consumption/refuelling after Godot runtime and Android testing
 - [ ] Fuel, service, and maintenance systems
 - [ ] Time and weather systems
 
