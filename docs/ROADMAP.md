@@ -8,6 +8,7 @@
 - [x] Keyboard and basic touch controls
 - [x] First procedural W123-inspired sedan body visual
 - [ ] Run the project in Godot and fix parse/runtime errors
+- [x] Add a first-pass automatic powertrain controller (4 forward ratios, reverse, RPM estimate, shift logic)
 - [ ] Tune suspension, grip, steering, braking, and engine response
 - [ ] Verify vehicle handling and touch controls on Android hardware
 - [ ] Produce and install a verified Android APK
