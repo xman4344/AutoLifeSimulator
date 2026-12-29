@@ -17,6 +17,9 @@ var reverse_mode: bool = false
 var automatic_gear: int = 1
 var manual_mode: bool = false
 var manual_gear: int = 1
+var engine_rpm: float = 850.0
+var clutch_engagement: float = 1.0
+var engine_rpm_label: Label
 var race_label: Label
 var service_system: VehicleServiceSystem
 var service_panel: PanelContainer
@@ -194,6 +197,9 @@ func _build_hud() -> void:
 	gear_label = Label.new()
 	gear_label.text = "D1"
 	column.add_child(gear_label)
+	engine_rpm_label = Label.new()
+	engine_rpm_label.text = "RPM: 850"
+	column.add_child(engine_rpm_label)
 	race_label = Label.new()
 	race_label.text = "TIME TRIAL  •  Gate 1/4"
 	race_label.add_theme_font_size_override("font_size", 15)
