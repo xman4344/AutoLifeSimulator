@@ -22,7 +22,7 @@ This branch adds the first on-foot player-controller foundation to the existing 
 ## Known limitations
 - The player mesh is a placeholder, not a finished human character or animation rig.
 - No walk/run animations, interaction animation, doors, collision-aware vehicle entry, NPCs, town assets, combat, weapons, save/load, or persistence are included.
-- The player currently moves on world X/Z axes; camera-relative movement is a later refinement.
+- On-foot movement is now camera-relative, so joystick/WASD directions follow the active camera's horizontal orientation.
 - Vehicle entry uses a distance check and does not yet verify door clearance or vehicle speed.
 - The roadside scene now includes procedural hills, trees, street lamps, a fuel-stop structure, road signs, a starter house, driveway and open-front garage. These are primitive-mesh blockouts, not final art assets.
 - No Godot editor/runtime validation, Android device test, or APK export has been performed in this environment. Import and runtime testing are required before treating this feature as working.
