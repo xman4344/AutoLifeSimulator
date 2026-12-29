@@ -1,5 +1,5 @@
 extends Node3D
-## Builds a small test track and a drivable vehicle at runtime.
+## Builds a small test track and a drivable classic sedan at runtime.
 
 var vehicle: VehicleBody3D
 var camera_rig: Node3D
@@ -48,7 +48,6 @@ func _build_world() -> void:
 	ground.add_child(ground_collision)
 	add_child(ground)
 
-	# Simple practice road and visible lane markings.
 	_add_box(self, Vector3(0, -0.02, 0), Vector3(12, 0.08, 150), Color(0.12, 0.13, 0.15))
 	for z in range(-70, 75, 10):
 		_add_box(self, Vector3(0, 0.04, z), Vector3(0.18, 0.04, 4), Color(0.92, 0.88, 0.62))
@@ -68,35 +67,17 @@ func _add_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void
 
 func _build_vehicle() -> void:
 	vehicle = VehicleBody3D.new()
-	vehicle.name = "PlayerVehicle"
-	vehicle.mass = 1150.0
+	vehicle.name = "PlayerVehicle_W123"
+	vehicle.mass = 1500.0
 	vehicle.position = Vector3(0, 1.0, 0)
 	vehicle.linear_damp = 0.08
 	vehicle.angular_damp = 0.7
 	add_child(vehicle)
 
-	var chassis := MeshInstance3D.new()
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = Vector3(1.9, 0.55, 4.0)
-	chassis.mesh = body_mesh
-	chassis.position = Vector3(0, 0.35, 0)
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.12, 0.42, 0.78)
-	body_mat.metallic = 0.35
-	body_mat.roughness = 0.32
-	chassis.material_override = body_mat
-	vehicle.add_child(chassis)
-
-	var cabin := MeshInstance3D.new()
-	var cabin_mesh := BoxMesh.new()
-	cabin_mesh.size = Vector3(1.55, 0.65, 1.8)
-	cabin.mesh = cabin_mesh
-	cabin.position = Vector3(0, 0.92, -0.15)
-	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.08, 0.15, 0.2, 0.82)
-	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cabin.material_override = glass_mat
-	vehicle.add_child(cabin)
+	var classic_body := Node3D.new()
+	classic_body.name = "ClassicMercedesW123Visual"
+	classic_body.set_script(load("res://scripts/classic_mercedes_w123.gd"))
+	vehicle.add_child(classic_body)
 
 	_add_wheel(Vector3(-0.98, 0.0, -1.35), true, false)
 	_add_wheel(Vector3(0.98, 0.0, -1.35), true, false)
@@ -126,6 +107,19 @@ func _add_wheel(pos: Vector3, steering: bool, traction: bool) -> void:
 	rubber.albedo_color = Color(0.035, 0.04, 0.045)
 	visual.material_override = rubber
 	wheel.add_child(visual)
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = 0.20
+	hub_mesh.bottom_radius = 0.20
+	hub_mesh.height = 0.025
+	hub.mesh = hub_mesh
+	hub.rotation_degrees.z = 90
+	hub.position.x = -0.12 if pos.x < 0.0 else 0.12
+	var hub_material := StandardMaterial3D.new()
+	hub_material.albedo_color = Color(0.72, 0.74, 0.76)
+	hub_material.metallic = 0.85
+	hub.material_override = hub_material
+	wheel.add_child(hub)
 
 func _build_camera() -> void:
 	camera_rig = Node3D.new()
