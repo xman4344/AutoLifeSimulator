@@ -10,6 +10,7 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 - `WheelSurfaceGripController.cs`: configurable dry asphalt, wet asphalt, gravel, dirt, and mud friction multipliers, plus wheel contact/slip telemetry.
 - `VehicleStabilityAssist.cs`: prototype ABS and traction-control intervention using WheelCollider slip telemetry and per-axle brake scaling.
 - `VehicleAdvancedAssist.cs`: first-pass EBD, ESC selective-wheel braking hooks, and timed hill-start brake hold.
+- `VehicleTestTelemetryLogger.cs`: fixed-interval CSV logging of vehicle state, wheel speeds/brake torque, slip, assist outputs, and grounded-wheel count.
 - `WheelColliderSetup.cs`: configurable starter wheel radius, suspension, and friction setup.
 - `WheelVisualSynchronizer.cs`: visual wheel mesh pose synchronization.
 - `MobileVehicleInput.cs`: touch input bridge for throttle, brake, steering, handbrake, clutch, and gear selection.
@@ -23,10 +24,24 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 5. Add WheelSurfaceGripController and assign the same four WheelColliders. Its friction multipliers are illustrative starting values, not measured coefficients.
 6. Add VehicleStabilityAssist to the vehicle root. Tune ABS and traction thresholds only after logging WheelHit slip on a controlled track.
 7. Add VehicleAdvancedAssist for prototype EBD, ESC and hill-start hold. Confirm that its per-wheel ESC braking does not destabilize the vehicle before enabling it in a playable build.
-8. Add WheelColliderSetup, assign the colliders, and apply its starter setup only after checking the selected vehicle's dimensions and mass.
-9. Add WheelVisualSynchronizer and bind each collider to the matching wheel mesh. Check mesh pivots and local axes.
-10. Add MobileVehicleInput and connect UI PointerDown/PointerUp events to the corresponding press/release methods. A Button OnClick alone is not suitable for continuous controls.
-11. Calibrate mass, center of mass, wheel radius, suspension, torque curve, gear ratios, and friction using measured reference data.
+8. Add VehicleTestTelemetryLogger to the vehicle root. Keep `Start On Play` enabled for test runs; its CSV is written under `Application.persistentDataPath`.
+9. Add WheelColliderSetup, assign the colliders, and apply its starter setup only after checking the selected vehicle's dimensions and mass.
+10. Add WheelVisualSynchronizer and bind each collider to the matching wheel mesh. Check mesh pivots and local axes.
+11. Add MobileVehicleInput and connect UI PointerDown/PointerUp events to the corresponding press/release methods. A Button OnClick alone is not suitable for continuous controls.
+12. Calibrate mass, center of mass, wheel radius, suspension, torque curve, gear ratios, and friction using measured reference data.
+
+## Controlled test sequence
+
+1. Begin with a flat, long, level track and all assists disabled. Confirm wheel grounding, stable idle, neutral behavior, forward/reverse direction, and basic steering.
+2. Test engine and drivetrain at low throttle: clutch disengaged/engaged, each forward gear, reverse, and neutral. Do not tune torque or ratios from feel alone; compare logged RPM and speed with a chosen reference vehicle.
+3. Test braking in a straight line on dry asphalt. Repeat with ABS disabled/enabled and compare wheel slip and stopping behavior. Do not test emergency braking near obstacles or people.
+4. Repeat acceleration and braking on wet asphalt, gravel, dirt, and mud. Change only one surface profile at a time.
+5. Test EBD on a straight track at repeatable starting speeds and brake inputs. Inspect rear slip and rear brake torque; stop if the rear axle becomes unstable.
+6. Test ESC only in a wide, low-speed test area with generous run-off. Start with a low maximum ESC brake torque and log yaw error plus the selected wheel's brake torque. Compare with ESC disabled. The current wheel-selection heuristic is provisional and must not be assumed correct.
+7. Test hill hold on a mild ramp: stop with the brake applied, release the pedal, observe hold duration, then apply throttle and verify release. Repeat in both forward and reverse if the game design requires it.
+8. Export the CSV from the device's app-specific persistent-data folder and compare repeated runs under the same conditions.
+
+The telemetry logger records speed, engine RPM/torque, gear, driver inputs, ABS/TCS scales and slip, EBD rear scale, yaw-rate error, hill-hold state, wheel RPM, wheel brake torque, and grounded-wheel count. It does not automatically score a test or prove correctness.
 
 ## Gear convention
 
@@ -55,6 +70,6 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 
 This is a code foundation, not a complete Unity project or validated simulator. It has not yet been compiled in the Unity Editor or tested on Android. All default engine, gearbox, suspension, differential, and surface values are placeholders.
 
-The engine is a simplified single-inertia model. The differential is a bounded speed-difference approximation, not a validated clutch-pack LSD, Torsen, locking differential, or torque-vectoring implementation. The surface controller scales WheelCollider friction stiffness and reads WheelHit slip; it does not implement a full Pacejka tire model, tire temperature/wear, load sensitivity, water depth, or deformable terrain. VehicleStabilityAssist is only a simple prototype ABS/TCS: ABS uses a shared scale per axle, not independent hydraulic pressure modulation per wheel; TCS estimates driven-wheel slip from wheel RPM and vehicle speed. VehicleAdvancedAssist is also an unvalidated heuristic: EBD estimates load transfer from longitudinal speed change, ESC uses a simple bicycle-model yaw target and selective wheel-brake heuristic, and hill-start hold uses slope projection plus a timed brake hold. These are not automotive-grade control algorithms, and intervention direction, thresholds, brake authority, and interaction with ABS/TCS must be verified in controlled tests. None of these systems has been calibrated or validated and all may need substantial redesign after tests. Gear synchronizers and shift timing, detailed drivetrain compliance/losses, engine thermal/fuel systems, audio, damage, and telemetry UI remain future work.
+The engine is a simplified single-inertia model. The differential is a bounded speed-difference approximation, not a validated clutch-pack LSD, Torsen, locking differential, or torque-vectoring implementation. The surface controller scales WheelCollider friction stiffness and reads WheelHit slip; it does not implement a full Pacejka tire model, tire temperature/wear, load sensitivity, water depth, or deformable terrain. VehicleStabilityAssist is only a simple prototype ABS/TCS: ABS uses a shared scale per axle, not independent hydraulic pressure modulation per wheel; TCS estimates driven-wheel slip from wheel RPM and vehicle speed. VehicleAdvancedAssist is also an unvalidated heuristic: EBD estimates load transfer from longitudinal speed change, ESC uses a simple bicycle-model yaw target and selective wheel-brake heuristic with independent per-wheel brake requests, and hill-start hold uses slope projection plus a timed brake hold. These are not automotive-grade control algorithms, and intervention direction, thresholds, brake authority, and interaction with ABS/TCS must be verified in controlled tests. None of these systems has been calibrated or validated and all may need substantial redesign after tests. Gear synchronizers and shift timing, detailed drivetrain compliance/losses, engine thermal/fuel systems, audio, damage, and telemetry UI remain future work.
 
 Do not describe the vehicle physics as realistic or production-ready until the project compiles, is tested in controlled Unity scenes, and is calibrated against reference measurements.
