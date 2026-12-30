@@ -92,7 +92,7 @@ namespace AutoLifeSimulator.Vehicle
                 {
                     float intervention = Mathf.Clamp01(
                         (Mathf.Abs(yawRateError) - yawErrorThreshold) / (yawErrorThreshold * 2f));
-                    float scale = 1f - escBrakeReduction * intervention;
+                    float scale = 1f + escBrakeReduction * intervention;
                     bool understeer = yawRateError * targetYawRate > 0f;
 
                     // Prototype heuristic: understeer brakes the inside rear wheel;
