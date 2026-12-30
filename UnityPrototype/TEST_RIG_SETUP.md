@@ -1,11 +1,18 @@
 # Vehicle physics test rig setup
 
-This guide builds a deliberately simple test sedan in the Unity Editor. It is a repeatable engineering test fixture, not a finished game vehicle or a calibrated real-car model.
+This guide describes a deliberately simple test sedan in the Unity Editor. It is a repeatable engineering test fixture, not a finished game vehicle or a calibrated real-car model.
 
-## 1. Create the test scene
+## 1. Generate the starter scene (recommended)
 
 1. Create a Unity 6 URP project and copy the contents of `UnityPrototype/Assets` into its `Assets` folder.
-2. Create a scene named `VehiclePhysicsTest`.
+2. Wait for Unity to compile scripts. Then run `Tools > AutoLifeSimulator > Create Vehicle Physics Test Scene`.
+3. The tool creates `Assets/Scenes/VehiclePhysicsTest.unity` with a placeholder vehicle, four connected WheelColliders, wheel visuals, drivetrain and assist components, telemetry logger, flat ground, a ramp, lighting, and a camera.
+4. Inspect wheel contact and chassis clearance before Play. The builder does not create touch UI controls; follow section 4 if you want on-screen controls.
+5. If you prefer manual construction, use the steps below.
+
+## 2. Manual scene construction
+
+1. Create a scene named `VehiclePhysicsTest`.
 3. Add a Plane named `TestTrack_Flat`, scale it to approximately 20 x 1 x 20, and keep its collider enabled.
 4. Add a second wide plane or ramp for hill-hold tests. Keep it separate from the flat-track test area so runs are repeatable.
 5. Add clear run-off space. Do not test braking or ESC near walls, people, or valuable objects.
