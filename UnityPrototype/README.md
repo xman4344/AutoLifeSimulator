@@ -4,7 +4,7 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 
 ## Current contents
 
-- `Assets/Scripts/Vehicle/VehicleDrivetrainController.cs`: first-pass WheelCollider controller with steering, service brake, handbrake, selectable forward/reverse gears, clutch engagement, engine RPM response, and a configurable torque curve.
+- `Assets/Scripts/Vehicle/VehicleDrivetrainController.cs`: WheelCollider vehicle controller with steering, service brake, handbrake, gear selection, clutch input, and axle torque allocation.\n- `Assets/Scripts/Vehicle/VehicleEngineModel.cs`: simplified crankshaft inertia, RPM, torque curve, friction, idle assistance, and clutch-slip approximation.\n- `Assets/Scripts/Vehicle/DifferentialTorqueModel.cs`: equal torque split for open differentials and bounded speed-difference coupling for a limited-slip approximation.
 
 ## Unity editor setup
 
@@ -18,13 +18,13 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 
 ## Important limitations
 
-This is an initial code foundation, not a validated vehicle simulation and not yet a complete Unity project. It has not been compiled in the Unity Editor or tested on Android in this repository. The engine torque curve and gear ratios are placeholders for prototype tuning, not measured specifications. Neutral, gearbox shift dynamics, differential behavior, tire load sensitivity, engine inertia, drivetrain losses, audio, damage, and telemetry UI remain to be implemented and tested.
+This is an initial code foundation, not a validated vehicle simulation and not yet a complete Unity project. It has not been compiled in the Unity Editor or tested on Android in this repository. The engine torque curve and gear ratios are placeholders for prototype tuning, not measured specifications. Gear synchronizers and shift timing, a full physical differential, tire load sensitivity, calibrated drivetrain losses, audio, damage, and telemetry UI remain to be implemented and tested.
 
 ## Acceptance checks
 
 - Vehicle remains stable at rest and under braking.
 - Steering changes direction without uncontrolled oscillation.
-- RPM responds to throttle and clutch engagement.
+- RPM responds to throttle and clutch engagement.\n- Open differential mode supplies equal torque to both wheels on an axle.\n- Limited-slip approximation applies bounded coupling torque when left/right wheel speeds differ; verify behavior in forward and reverse.
 - Gear ratio changes wheel torque and coupled RPM in the expected direction.
 - Reverse drives backward.
 - No claim of realism is made until handling is calibrated against reference data and tested on target Android devices.
@@ -63,3 +63,9 @@ The input bridge does not create UI controls, and the wheel setup component does
 ### Model limitations
 
 The engine is a simplified single-inertia model. It does not yet simulate individual cylinders, combustion cycles, starter motor, fuel/air control, engine temperature, gear synchronizers, shift time, differential torque bias, tire load sensitivity, or drivetrain compliance. The clutch model is a bounded slip-torque approximation and requires calibration. Do not treat its current defaults as vehicle specifications or validated realism.
+
+### Differential foundation
+
+The drivetrain now allocates axle torque through `DifferentialTorqueModel`. Set each axle's differential lock to 0 for the open-differential baseline. Increasing lock enables a bounded coupling torque based on left/right WheelCollider RPM difference. The maximum transfer is constrained by `maximumTorqueBiasFraction`.
+
+This is deliberately an approximation: WheelCollider does not expose a direct tire-grip or contact-patch traction value, so this code cannot yet model a physically validated clutch-pack LSD, Torsen unit, locking differential, or torque-vectoring system. Its response must be checked in a Unity test scene, especially under reverse and one-wheel-low-grip conditions.
