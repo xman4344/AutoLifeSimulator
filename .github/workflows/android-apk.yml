@@ -3,6 +3,8 @@ name: Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,9 +29,30 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK packages required by Godot 4.4
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          set -euxo pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          sdkmanager --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+          for required in \
+            "platform-tools/adb" \
+            "platforms/android-34" \
+            "build-tools/34.0.0" \
+            "cmdline-tools/latest" \
+            "cmake/3.10.2.4988404" \
+            "ndk/23.2.8568313"; do
+            test -e "$ANDROID_HOME/$required" || { echo "Missing Android SDK component: $required"; exit 1; }
+          done
+          "$ANDROID_HOME/platform-tools/adb" version
+          "$JAVA_HOME/bin/java" -version
+          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed
 
       - name: Create temporary debug keystore
         run: |
@@ -52,7 +75,7 @@ jobs:
           EOF
 
       - name: Prepare export directory
-        run: mkdir -p build
+        run: mkdir -p build/diagnostics
 
       - name: Export Android debug APK
         uses: firebelley/godot-export@v8.0.0
@@ -64,32 +87,87 @@ jobs:
           use_preset_export_path: true
           presets_to_export: Android
           verbose: true
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+
+      - name: Locate exported APK
+        run: |
+          APK_PATH="$(find build -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "No APK found under build/. Files present:"
+            find build -maxdepth 4 -type f -print
+            exit 1
+          fi
+          echo "APK_PATH=$APK_PATH" >> "$GITHUB_ENV"
+          echo "Found APK: $APK_PATH"
 
       - name: Verify APK exists
         run: |
-          test -s build/AutoLifeSimulator-debug.apk
-          file build/AutoLifeSimulator-debug.apk
-          sha256sum build/AutoLifeSimulator-debug.apk
+          test -s "$APK_PATH"
+          file "$APK_PATH"
+          sha256sum "$APK_PATH"
 
-      - name: Install and launch on Android emulator
+      - name: Install, launch, and collect emulator diagnostics
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 31
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb install build/AutoLifeSimulator-debug.apk
+            set -euxo pipefail
+            mkdir -p build/diagnostics
+            adb devices -l | tee build/diagnostics/adb-devices.txt
+            adb wait-for-device
+            for i in $(seq 1 120); do
+              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$BOOTED" = "1" ]; then break; fi
+              sleep 2
+            done
+            if [ "$BOOTED" != "1" ]; then
+              adb shell getprop > build/diagnostics/getprop.txt || true
+              adb logcat -d -v threadtime > build/diagnostics/logcat-boot-timeout.txt || true
+              echo "Emulator did not finish booting; this is an infrastructure failure, not an app crash result."
+              exit 1
+            fi
+            adb shell getprop > build/diagnostics/getprop.txt
+            adb shell cat /proc/meminfo > build/diagnostics/meminfo-before.txt || true
+            adb install "$APK_PATH"
+            adb shell pm path com.xman4344.autolifesimulator
+            adb logcat -c
             adb shell monkey -p com.xman4344.autolifesimulator 1
-            sleep 15
-            adb shell pidof com.xman4344.autolifesimulator
-            if adb logcat -d | grep -E "FATAL EXCEPTION|Process: com.xman4344.autolifesimulator"; then
+            sleep 20
+            adb shell pidof com.xman4344.autolifesimulator > build/diagnostics/app-pid.txt || true
+            adb shell dumpsys activity activities > build/diagnostics/activities.txt || true
+            adb shell dumpsys meminfo > build/diagnostics/meminfo-after.txt || true
+            adb logcat -d -v threadtime > build/diagnostics/logcat.txt
+            if [ ! -s build/diagnostics/app-pid.txt ]; then
+              echo "App process was not present after launch. Inspect logcat and emulator diagnostics artifact."
+              exit 1
+            fi
+            if grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV|ANR in com\\.xman4344\\.autolifesimulator" build/diagnostics/logcat.txt; then
+              echo "App-specific crash or ANR signature detected."
               exit 1
             fi
 
       - name: Upload APK artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: AutoLifeSimulator-debug-apk
-          path: build/AutoLifeSimulator-debug.apk
-          if-no-files-found: error
+          path: build/**/*.apk
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoLifeSimulator-emulator-diagnostics
+          path: build/diagnostics/**
+          if-no-files-found: ignore
           retention-days: 14
