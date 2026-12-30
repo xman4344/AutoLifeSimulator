@@ -1,50 +1,46 @@
 using System;
-using UnityEngine;
 
 namespace AutoLifeSimulator.Domain.Vehicle
 {
     /// <summary>
     /// Mutable per-instance condition data. Values are normalized to the range 0..1.
-    /// This is domain data, not a visual damage representation.
+    /// This is domain data, not a visual damage representation, and has no Unity dependency.
     /// </summary>
     [Serializable]
     public sealed class VehicleCondition
     {
-        [SerializeField, Range(0f, 1f)] private float engineHealth = 1f;
-        [SerializeField, Range(0f, 1f)] private float transmissionHealth = 1f;
-        [SerializeField, Range(0f, 1f)] private float suspensionHealth = 1f;
-        [SerializeField, Range(0f, 1f)] private float brakeHealth = 1f;
-        [SerializeField, Range(0f, 1f)] private float tireHealth = 1f;
-        [SerializeField, Range(0f, 1f)] private float bodyCondition = 1f;
-        [SerializeField, Min(0f)] private float odometerKm;
-
-        public float EngineHealth => engineHealth;
-        public float TransmissionHealth => transmissionHealth;
-        public float SuspensionHealth => suspensionHealth;
-        public float BrakeHealth => brakeHealth;
-        public float TireHealth => tireHealth;
-        public float BodyCondition => bodyCondition;
-        public float OdometerKm => odometerKm;
+        public float EngineHealth { get; private set; } = 1f;
+        public float TransmissionHealth { get; private set; } = 1f;
+        public float SuspensionHealth { get; private set; } = 1f;
+        public float BrakeHealth { get; private set; } = 1f;
+        public float TireHealth { get; private set; } = 1f;
+        public float BodyCondition { get; private set; } = 1f;
+        public float OdometerKm { get; private set; }
 
         public void RecordDistance(float distanceKm)
         {
-            if (distanceKm > 0f && !float.IsNaN(distanceKm) && !float.IsInfinity(distanceKm))
-                odometerKm += distanceKm;
+            if (distanceKm > 0f && IsFinite(distanceKm))
+                OdometerKm += distanceKm;
         }
 
-        public void SetEngineHealth(float value) => engineHealth = Clamp01(value);
-        public void SetTransmissionHealth(float value) => transmissionHealth = Clamp01(value);
-        public void SetSuspensionHealth(float value) => suspensionHealth = Clamp01(value);
-        public void SetBrakeHealth(float value) => brakeHealth = Clamp01(value);
-        public void SetTireHealth(float value) => tireHealth = Clamp01(value);
-        public void SetBodyCondition(float value) => bodyCondition = Clamp01(value);
+        public void SetEngineHealth(float value) => EngineHealth = Clamp01(value);
+        public void SetTransmissionHealth(float value) => TransmissionHealth = Clamp01(value);
+        public void SetSuspensionHealth(float value) => SuspensionHealth = Clamp01(value);
+        public void SetBrakeHealth(float value) => BrakeHealth = Clamp01(value);
+        public void SetTireHealth(float value) => TireHealth = Clamp01(value);
+        public void SetBodyCondition(float value) => BodyCondition = Clamp01(value);
 
         private static float Clamp01(float value)
         {
-            if (float.IsNaN(value) || float.IsInfinity(value))
+            if (!IsFinite(value))
                 return 0f;
 
-            return Mathf.Clamp01(value);
+            if (value < 0f) return 0f;
+            if (value > 1f) return 1f;
+            return value;
         }
+
+        private static bool IsFinite(float value) =>
+            !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }
