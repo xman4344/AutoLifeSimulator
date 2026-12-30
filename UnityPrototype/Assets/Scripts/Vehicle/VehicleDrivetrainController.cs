@@ -214,12 +214,14 @@ namespace AutoLifeSimulator.Vehicle
 
         private void ApplyBrakes()
         {
-            float frontBrakeTorque = brakeInput * serviceBrakeTorque * frontAbsScale;
-            float rearBrakeTorque = brakeInput * serviceBrakeTorque * rearAbsScale;
-            frontLeft.brakeTorque = frontBrakeTorque;
-            frontRight.brakeTorque = frontBrakeTorque;
-            rearLeft.brakeTorque = Mathf.Max(rearBrakeTorque, handbrake ? handbrakeTorque : 0f);
-            rearRight.brakeTorque = Mathf.Max(rearBrakeTorque, handbrake ? handbrakeTorque : 0f);
+            float baseFront = brakeInput * serviceBrakeTorque * frontAbsScale * frontEbdScale;
+            float baseRear = brakeInput * serviceBrakeTorque * rearAbsScale * rearEbdScale;
+            float frontHold = hillHoldBrakeTorque;
+            float rearHold = Mathf.Max(handbrake ? handbrakeTorque : 0f, hillHoldBrakeTorque);
+            frontLeft.brakeTorque = Mathf.Max(baseFront * frontLeftEscScale, frontHold);
+            frontRight.brakeTorque = Mathf.Max(baseFront * frontRightEscScale, frontHold);
+            rearLeft.brakeTorque = Mathf.Max(baseRear * rearLeftEscScale, rearHold);
+            rearRight.brakeTorque = Mathf.Max(baseRear * rearRightEscScale, rearHold);
         }
 
         private bool HasRequiredWheels()
