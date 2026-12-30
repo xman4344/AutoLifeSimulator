@@ -75,6 +75,7 @@ namespace AutoLifeSimulator.EditorTools
             WheelColliderSetup wheelSetup = root.AddComponent<WheelColliderSetup>();
             WheelVisualSynchronizer visualSync = root.AddComponent<WheelVisualSynchronizer>();
             MobileVehicleInput input = root.AddComponent<MobileVehicleInput>();
+            VehicleTestKeyboardInput keyboardInput = root.AddComponent<VehicleTestKeyboardInput>();
 
             SetObjectReferences(drivetrain, new[]
             {
@@ -84,6 +85,7 @@ namespace AutoLifeSimulator.EditorTools
             SetObjectReferences(grip, new[] { ("wheels", (Object)fl) }, new Object[] { fl, fr, rl, rr });
             SetObjectReferences(wheelSetup, new[] { ("wheels", (Object)fl) }, new Object[] { fl, fr, rl, rr });
             SetObjectReferences(input, new[] { ("vehicle", (Object)drivetrain) });
+            SetObjectReferences(keyboardInput, new[] { ("vehicle", (Object)drivetrain) });
 
             SerializedObject sync = new SerializedObject(visualSync);
             SerializedProperty bindings = sync.FindProperty("wheels");
