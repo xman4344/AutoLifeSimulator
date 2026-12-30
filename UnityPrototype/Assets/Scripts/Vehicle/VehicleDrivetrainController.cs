@@ -26,16 +26,8 @@ namespace AutoLifeSimulator.Vehicle
         [SerializeField, Min(0.1f)] private float reverseGearRatio = 3.0f;
         [SerializeField, Range(0f, 1f)] private float clutchEngagement = 1f;
 
-        [Header("Engine")]
-        [SerializeField, Min(100f)] private float idleRpm = 850f;
-        [SerializeField, Min(1000f)] private float redlineRpm = 6500f;
-        [SerializeField, Min(1f)] private float peakTorqueNm = 220f;
-        [SerializeField] private AnimationCurve torqueCurve = new AnimationCurve(
-            new Keyframe(0f, 0.65f),
-            new Keyframe(0.35f, 1f),
-            new Keyframe(0.7f, 0.92f),
-            new Keyframe(1f, 0.65f));
-        [SerializeField, Min(0.1f)] private float rpmResponse = 5f;
+        [Header("Engine model")]
+        [SerializeField] private VehicleEngineModel engine;
 
         [Header("Driver controls")]
         [SerializeField, Range(10f, 45f)] private float maxSteerAngle = 30f;
@@ -62,7 +54,8 @@ namespace AutoLifeSimulator.Vehicle
         {
             body = GetComponent<Rigidbody>();
             body.centerOfMass = centerOfMassOffset;
-            engineRpm = idleRpm;
+            if (engine == null)
+                engine = GetComponent<VehicleEngineModel>();
             ValidateWheelSetup();
         }
 
@@ -75,10 +68,11 @@ namespace AutoLifeSimulator.Vehicle
             handbrake = handbrakePressed;
         }
 
-        /// <summary>Gear 0 is reverse, gear 1..N are forward gears. Neutral is not implemented yet.</summary>
+        /// <summary>Gear -1 is reverse, 0 is neutral, and 1..N are forward gears.</summary>
         public void SelectGear(int gear)
         {
-            currentGear = Mathf.Clamp(gear, 0, forwardGearRatios.Length);
+            int maxGear = forwardGearRatios == null ? 0 : forwardGearRatios.Length;
+            currentGear = Mathf.Clamp(gear, -1, maxGear);
         }
 
         public void SetClutch(float engagement)
@@ -95,25 +89,16 @@ namespace AutoLifeSimulator.Vehicle
             frontRight.steerAngle = steeringInput * maxSteerAngle;
 
             float drivenWheelRpm = GetDrivenWheelRpm();
-            float ratio = GetCurrentGearRatio() * finalDriveRatio;
-            float coupledRpm = Mathf.Abs(drivenWheelRpm * ratio);
-            float freeRevRpm = Mathf.Lerp(idleRpm, redlineRpm, throttleInput);
-
-            float targetRpm = clutchEngagement < 0.02f
-                ? freeRevRpm
-                : Mathf.Max(idleRpm, Mathf.Lerp(freeRevRpm, coupledRpm, clutchEngagement));
-
-            engineRpm = Mathf.Clamp(
-                Mathf.Lerp(engineRpm, targetRpm, 1f - Mathf.Exp(-rpmResponse * Time.fixedDeltaTime)),
-                idleRpm,
-                redlineRpm);
-
-            float normalizedRpm = Mathf.InverseLerp(idleRpm, redlineRpm, engineRpm);
-            engineTorqueNm = peakTorqueNm * Mathf.Max(0f, torqueCurve.Evaluate(normalizedRpm)) * throttleInput;
-
-            float wheelTorque = 0f;
             float gearRatio = GetCurrentGearRatio();
-            wheelTorque = engineTorqueNm * gearRatio * finalDriveRatio * clutchEngagement;
+            float totalRatio = Mathf.Abs(gearRatio * finalDriveRatio);
+            float coupledEngineRpm = Mathf.Abs(drivenWheelRpm) * totalRatio;
+            float clutchTorque = engine != null
+                ? engine.Step(throttleInput, clutchEngagement, coupledEngineRpm, currentGear == 0, Time.fixedDeltaTime)
+                : 0f;
+
+            engineRpm = engine != null ? engine.Rpm : 0f;
+            engineTorqueNm = engine != null ? engine.CombustionTorqueNm : 0f;
+            float wheelTorque = clutchTorque * gearRatio * finalDriveRatio;
 
             ApplyDriveTorque(wheelTorque);
             ApplyBrakes();
@@ -121,8 +106,10 @@ namespace AutoLifeSimulator.Vehicle
 
         private float GetCurrentGearRatio()
         {
-            if (currentGear == 0)
+            if (currentGear == -1)
                 return -reverseGearRatio;
+            if (currentGear == 0)
+                return 0f;
 
             if (forwardGearRatios == null || forwardGearRatios.Length == 0)
                 return 0f;
@@ -180,6 +167,8 @@ namespace AutoLifeSimulator.Vehicle
         {
             if (!HasRequiredWheels())
                 Debug.LogError("VehicleDrivetrainController: assign all four WheelColliders in the Inspector.", this);
+            if (engine == null)
+                Debug.LogError("VehicleDrivetrainController: add VehicleEngineModel to the vehicle root and assign it.", this);
 
             if (frontWheelDrive == false && rearWheelDrive == false)
                 Debug.LogWarning("VehicleDrivetrainController: no driven axle is enabled.", this);
