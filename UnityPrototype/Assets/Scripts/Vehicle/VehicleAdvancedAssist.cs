@@ -115,7 +115,8 @@ namespace AutoLifeSimulator.Vehicle
                 yawRateError = 0f;
             }
 
-            vehicle.SetEscWheelScales(1f, 1f, 1f, 1f);\n            vehicle.SetEscWheelBrakeTorques(fl, fr, rl, rr);
+            vehicle.SetEscWheelScales(1f, 1f, 1f, 1f);
+            vehicle.SetEscWheelBrakeTorques(fl, fr, rl, rr);
         }
 
         private void UpdateHillHold(float forwardSpeed, float dt)
@@ -160,6 +161,7 @@ namespace AutoLifeSimulator.Vehicle
             {
                 vehicle.SetEbdScales(1f, 1f);
                 vehicle.SetEscWheelScales(1f, 1f, 1f, 1f);
+                vehicle.SetEscWheelBrakeTorques(0f, 0f, 0f, 0f);
                 vehicle.SetHillHoldBrakeTorque(0f);
             }
             hillHoldActive = false;
