@@ -4,6 +4,17 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 
 ## Current components
 
+### First playable-world systems (new prototype foundation)
+
+- `Progression/SaveGameService.cs`: versioned local JSON save in PlayerPrefs, wallet, owned vehicles, mission completion, and player pose.
+- `Garage/VehicleCondition.cs`: condition wear, fuel consumption/refuelling, and paid repair.
+- `Garage/GarageManager.cs`: prefab catalog, vehicle purchase/ownership checks, selection, and active-vehicle repair.
+- `Progression/MissionManager.cs`: configured one-shot missions, trigger-based completion, and rewards.
+- `Traffic/TrafficWaypointAgent.cs`: low-density waypoint traffic with a simple forward obstacle stop.
+- `World/WorldChunkStreamer.cs`: deterministic grid chunk loading/unloading with a per-frame spawn budget.
+
+These are code foundations, not a finished city, garage UI, mission campaign, traffic simulation, or tested save system. They require scene objects, prefab references, colliders, tags, and tuning in the Unity Editor. The save service must be placed once in the bootstrap scene; configure mission definitions and triggers; assign garage vehicle prefabs and chunk prefabs in the Inspector. Keep the traffic obstacle mask limited to the vehicle/obstacle layers so an agent does not raycast against its own collider.
+
 - `VehicleDrivetrainController.cs`: WheelCollider steering, braking, gear selection, clutch integration, axle torque allocation, and differential settings.
 - `VehicleEngineModel.cs`: simplified crankshaft inertia, RPM, torque curve, friction loss, idle assistance, and clutch-slip approximation.
 - `DifferentialTorqueModel.cs`: open differential equal split and bounded limited-slip approximation.
@@ -77,7 +88,7 @@ The telemetry logger records speed, engine RPM/torque, gear, driver inputs, ABS/
 
 ## Model limitations
 
-This is a code foundation, not a complete Unity project or validated simulator. It has not yet been compiled in the Unity Editor or tested on Android. All default engine, gearbox, suspension, differential, and surface values are placeholders.
+This is a code foundation, not a complete Unity project or validated simulator. The new garage, save, mission, traffic, and chunk-streaming scripts have been committed to the Unity branch but have not yet been compiled in the Unity Editor or tested on Android. All default engine, gearbox, suspension, differential, and surface values are placeholders.
 
 The engine is a simplified single-inertia model. The differential is a bounded speed-difference approximation, not a validated clutch-pack LSD, Torsen, locking differential, or torque-vectoring implementation. The surface controller scales WheelCollider friction stiffness and reads WheelHit slip; it does not implement a full Pacejka tire model, tire temperature/wear, load sensitivity, water depth, or deformable terrain. VehicleStabilityAssist is only a simple prototype ABS/TCS: ABS uses a shared scale per axle, not independent hydraulic pressure modulation per wheel; TCS estimates driven-wheel slip from wheel RPM and vehicle speed. VehicleAdvancedAssist is also an unvalidated heuristic: EBD estimates load transfer from longitudinal speed change, ESC uses a simple bicycle-model yaw target and selective wheel-brake heuristic with independent per-wheel brake requests, and hill-start hold uses slope projection plus a timed brake hold. These are not automotive-grade control algorithms, and intervention direction, thresholds, brake authority, and interaction with ABS/TCS must be verified in controlled tests. None of these systems has been calibrated or validated and all may need substantial redesign after tests. Gear synchronizers and shift timing, detailed drivetrain compliance/losses, engine thermal/fuel systems, audio, damage, and telemetry UI remain future work.
 
