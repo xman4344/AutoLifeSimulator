@@ -50,11 +50,23 @@ namespace AutoLifeSimulator.Vehicle
 
         private Rigidbody body;
         private bool handbrake;
+        private float tractionControlScale = 1f;
+        private float frontAbsScale = 1f;
+        private float rearAbsScale = 1f;
 
         public float EngineRpm => engineRpm;
         public float EngineTorqueNm => engineTorqueNm;
         public int CurrentGear => currentGear;
         public float SpeedKph => body != null ? body.velocity.magnitude * 3.6f : 0f;
+        public float ThrottleInput => throttleInput;
+        public float BrakeInput => brakeInput;
+        public Rigidbody Body => body;
+        public WheelCollider FrontLeftWheel => frontLeft;
+        public WheelCollider FrontRightWheel => frontRight;
+        public WheelCollider RearLeftWheel => rearLeft;
+        public WheelCollider RearRightWheel => rearRight;
+        public bool FrontWheelDrive => frontWheelDrive;
+        public bool RearWheelDrive => rearWheelDrive;
 
         private void Awake()
         {
@@ -86,6 +98,14 @@ namespace AutoLifeSimulator.Vehicle
             clutchEngagement = Mathf.Clamp01(engagement);
         }
 
+        /// <summary>Assist scales are supplied by the optional ABS/TCS component.</summary>
+        public void SetAssistScales(float driveScale, float frontBrakeScale, float rearBrakeScale)
+        {
+            tractionControlScale = Mathf.Clamp01(driveScale);
+            frontAbsScale = Mathf.Clamp01(frontBrakeScale);
+            rearAbsScale = Mathf.Clamp01(rearBrakeScale);
+        }
+
         private void FixedUpdate()
         {
             if (!HasRequiredWheels())
@@ -106,7 +126,7 @@ namespace AutoLifeSimulator.Vehicle
             engineTorqueNm = engine != null ? engine.CombustionTorqueNm : 0f;
             float wheelTorque = clutchTorque * gearRatio * finalDriveRatio;
 
-            ApplyDriveTorque(wheelTorque);
+            ApplyDriveTorque(wheelTorque * tractionControlScale);
             ApplyBrakes();
         }
 
@@ -182,11 +202,12 @@ namespace AutoLifeSimulator.Vehicle
 
         private void ApplyBrakes()
         {
-            float brakeTorque = brakeInput * serviceBrakeTorque;
-            frontLeft.brakeTorque = brakeTorque;
-            frontRight.brakeTorque = brakeTorque;
-            rearLeft.brakeTorque = Mathf.Max(brakeTorque, handbrake ? handbrakeTorque : 0f);
-            rearRight.brakeTorque = Mathf.Max(brakeTorque, handbrake ? handbrakeTorque : 0f);
+            float frontBrakeTorque = brakeInput * serviceBrakeTorque * frontAbsScale;
+            float rearBrakeTorque = brakeInput * serviceBrakeTorque * rearAbsScale;
+            frontLeft.brakeTorque = frontBrakeTorque;
+            frontRight.brakeTorque = frontBrakeTorque;
+            rearLeft.brakeTorque = Mathf.Max(rearBrakeTorque, handbrake ? handbrakeTorque : 0f);
+            rearRight.brakeTorque = Mathf.Max(rearBrakeTorque, handbrake ? handbrakeTorque : 0f);
         }
 
         private bool HasRequiredWheels()
