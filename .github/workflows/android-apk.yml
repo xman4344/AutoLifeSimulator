@@ -29,9 +29,30 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK packages required by Godot 4.4
         run: |
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          set -euxo pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          sdkmanager --sdk_root="$ANDROID_HOME" \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+          for required in \
+            "platform-tools/adb" \
+            "platforms/android-34" \
+            "build-tools/34.0.0" \
+            "cmdline-tools/latest" \
+            "cmake/3.10.2.4988404" \
+            "ndk/23.2.8568313"; do
+            test -e "$ANDROID_HOME/$required" || { echo "Missing Android SDK component: $required"; exit 1; }
+          done
+          "$ANDROID_HOME/platform-tools/adb" version
+          "$JAVA_HOME/bin/java" -version
+          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed
 
       - name: Create temporary debug keystore
         run: |
