@@ -13,12 +13,12 @@ This guide describes a deliberately simple test sedan in the Unity Editor. It is
 ## 2. Manual scene construction
 
 1. Create a scene named `VehiclePhysicsTest`.
-3. Add a Plane named `TestTrack_Flat`, scale it to approximately 20 x 1 x 20, and keep its collider enabled.
-4. Add a second wide plane or ramp for hill-hold tests. Keep it separate from the flat-track test area so runs are repeatable.
-5. Add clear run-off space. Do not test braking or ESC near walls, people, or valuable objects.
-6. Set the scene gravity to the normal Unity default and record any changes.
+2. Add a Plane named `TestTrack_Flat`, scale it to approximately 20 x 1 x 10, and keep its collider enabled.
+3. Add a separate wide ramp beyond the flat track for hill-hold tests. Keep the two test surfaces from overlapping.
+4. Add clear run-off space. Do not test braking or ESC near walls, people, or valuable objects.
+5. Set the scene gravity to the normal Unity default and record any changes.
 
-## 2. Create a placeholder test vehicle
+## 3. Create a placeholder test vehicle
 
 Use a new empty GameObject named `TestVehicle` as the vehicle root. Keep its local forward direction along +Z and left/right along -X/+X.
 
@@ -46,7 +46,7 @@ Create four child GameObjects with WheelCollider components at these local posit
 
 Set each WheelCollider radius to 0.34 m. Add simple cylinder wheel meshes as children or siblings and bind them through WheelVisualSynchronizer. Check wheel mesh axes and pivots visually; do not assume the primitive cylinder orientation matches the vehicle wheel orientation.
 
-## 3. Add and connect components
+## 4. Add and connect components
 
 On the `TestVehicle` root add:
 
@@ -65,13 +65,13 @@ In VehicleDrivetrainController assign all four WheelColliders and the VehicleEng
 
 Assign the same four colliders to WheelSurfaceGripController and WheelColliderSetup. Apply WheelColliderSetup once after checking the values. Bind each collider to its corresponding visual wheel mesh in WheelVisualSynchronizer. Assign the root VehicleDrivetrainController to MobileVehicleInput.
 
-## 4. Connect touch controls
+## 5. Connect touch controls
 
 Create a Canvas with separate throttle, brake, left, right, handbrake and clutch controls. Add EventTrigger components to the controls and connect PointerDown and PointerUp to the matching MobileVehicleInput methods. For gear selection, use Button OnClick to call SelectFirstGear, SelectSecondGear, SelectThirdGear, SelectFourthGear, SelectFifthGear, SelectReverse, and SelectNeutral as appropriate.
 
 A press-and-hold control must call its Down method on PointerDown and its Up method on PointerUp. Do not use OnClick alone for throttle, brake, steering, handbrake, or clutch.
 
-## 5. Test order
+## 6. Test order
 
 1. Disable VehicleStabilityAssist and VehicleAdvancedAssist. Verify the vehicle remains settled, all four wheels contact the track, and the chassis does not intersect the ground.
 2. Test neutral, first gear, each available forward gear, reverse, clutch disengagement, and low-throttle launch.
@@ -82,13 +82,13 @@ A press-and-hold control must call its Down method on PointerDown and its Up met
 7. Test hill hold separately on the mild ramp. Stop with the service brake, release the pedal, verify the hold, then apply throttle and verify release.
 8. Repeat each test at least three times with the same starting conditions. Change one parameter at a time.
 
-## 6. Collect logs
+## 7. Collect logs
 
 VehicleTestTelemetryLogger starts automatically when Play begins if Start On Play is enabled. The CSV is written to `Application.persistentDataPath`. The exact path is printed in the Unity Console. Copy the CSV out of the Editor or device and compare runs using the same conditions.
 
 The logger records vehicle speed, engine RPM and torque, gear, driver inputs, ABS/TCS values, slip, EBD rear scale, yaw error, hill-hold state, wheel RPM, per-wheel brake torque, and grounded-wheel count.
 
-## 7. Important limits
+## 8. Important limits
 
 - The dimensions and physics values above are generic placeholders, not specifications for a real vehicle.
 - The engine, clutch, differential, tire grip, ABS, TCS, EBD, ESC and hill-hold logic are simplified prototypes.
