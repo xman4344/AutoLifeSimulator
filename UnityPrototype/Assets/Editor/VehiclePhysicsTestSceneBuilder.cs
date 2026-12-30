@@ -139,11 +139,11 @@ namespace AutoLifeSimulator.EditorTools
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "TestTrack_Flat";
             ground.transform.position = Vector3.zero;
-            ground.transform.localScale = new Vector3(4f, 1f, 4f);
+            ground.transform.localScale = new Vector3(4f, 1f, 2f);
 
             GameObject ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ramp.name = "HillHold_Ramp";
-            ramp.transform.position = new Vector3(0f, 0.35f, 18f);
+            ramp.transform.position = new Vector3(0f, 0.9f, 16f);
             ramp.transform.localScale = new Vector3(8f, 0.35f, 12f);
             ramp.transform.rotation = Quaternion.Euler(-7f, 0f, 0f);
         }
