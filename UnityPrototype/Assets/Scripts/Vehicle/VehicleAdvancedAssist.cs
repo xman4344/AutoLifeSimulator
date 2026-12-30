@@ -11,7 +11,6 @@ namespace AutoLifeSimulator.Vehicle
     {
         [Header("EBD")]
         [SerializeField] private bool ebdEnabled = true;
-        [SerializeField, Range(0.5f, 0.8f)] private float nominalFrontBrakeBias = 0.62f;
         [SerializeField, Range(0.5f, 1f)] private float minimumRearBrakeScale = 0.55f;
         [SerializeField, Min(0.1f)] private float estimatedMaximumDeceleration = 9f;
 
@@ -70,10 +69,11 @@ namespace AutoLifeSimulator.Vehicle
             if (ebdEnabled && vehicle.BrakeInput > 0.02f)
             {
                 float dynamicTransfer = Mathf.Clamp01(deceleration / estimatedMaximumDeceleration);
+                float nominalFrontBias = vehicle.FrontBrakeBias;
                 float requestedFrontBias = Mathf.Clamp(
-                    nominalFrontBrakeBias + dynamicTransfer * 0.12f, nominalFrontBrakeBias, 0.88f);
+                    nominalFrontBias + dynamicTransfer * 0.12f, nominalFrontBias, 0.88f);
                 rearScale = Mathf.Clamp(
-                    (1f - requestedFrontBias) / Mathf.Max(0.01f, 1f - nominalFrontBrakeBias),
+                    (1f - requestedFrontBias) / Mathf.Max(0.01f, 1f - nominalFrontBias),
                     minimumRearBrakeScale, 1f);
             }
 
