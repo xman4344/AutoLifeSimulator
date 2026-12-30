@@ -21,17 +21,19 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 1. Create or open a Unity 6 project using URP, then copy this folder's `Assets` contents into the project's Assets folder.
 2. In the Unity Editor, run `Tools > AutoLifeSimulator > Create Vehicle Physics Test Scene`. The editor utility generates `Assets/Scenes/VehiclePhysicsTest.unity`, a placeholder sedan, four assigned WheelColliders, wheel visuals, drivetrain/assist components, a flat track, a ramp, lighting, and a camera.
 3. Open the generated scene and inspect the wheel contact, collider placement, chassis clearance, and ramp orientation before entering Play mode. The generated geometry and values are provisional; the tool does not create mobile UI controls. For Editor testing, use W/Up to accelerate, S/Down to brake, A/D or arrow keys to steer, Space for handbrake, Left Shift to disengage the clutch, R for reverse, N for neutral, and 1–5 for forward gears.
-4. For a manually assembled scene, create a vehicle root with a Rigidbody, VehicleEngineModel, and VehicleDrivetrainController.
-3. Add four WheelColliders and assign all four to the drivetrain controller.
-4. Assign the engine component to the drivetrain controller's Engine field.
-5. Add WheelSurfaceGripController and assign the same four WheelColliders. Its friction multipliers are illustrative starting values, not measured coefficients.
-6. Add VehicleStabilityAssist to the vehicle root. Tune ABS and traction thresholds only after logging WheelHit slip on a controlled track.
-7. Add VehicleAdvancedAssist for prototype EBD, ESC and hill-start hold. Confirm that its per-wheel ESC braking does not destabilize the vehicle before enabling it in a playable build.
-8. Add VehicleTestTelemetryLogger to the vehicle root. Keep `Start On Play` enabled for test runs; its CSV is written under `Application.persistentDataPath`.
-9. Add WheelColliderSetup, assign the colliders, and apply its starter setup only after checking the selected vehicle's dimensions and mass.
-10. Add WheelVisualSynchronizer and bind each collider to the matching wheel mesh. Check mesh pivots and local axes.
-11. Add MobileVehicleInput and connect UI PointerDown/PointerUp events to the corresponding press/release methods. A Button OnClick alone is not suitable for continuous controls.
-12. Calibrate mass, center of mass, wheel radius, suspension, torque curve, gear ratios, and friction using measured reference data.
+### Manual scene assembly
+
+1. Create a vehicle root with a Rigidbody, VehicleEngineModel, and VehicleDrivetrainController.
+2. Add four WheelColliders and assign all four to the drivetrain controller.
+3. Assign the engine component to the drivetrain controller's Engine field.
+4. Add WheelSurfaceGripController and assign the same four WheelColliders. Its friction multipliers are illustrative starting values, not measured coefficients.
+5. Add VehicleStabilityAssist to the vehicle root. Tune ABS and traction thresholds only after logging WheelHit slip on a controlled track.
+6. Add VehicleAdvancedAssist for prototype EBD, ESC and hill-start hold. Confirm that its per-wheel ESC braking does not destabilize the vehicle before enabling it in a playable build.
+7. Add VehicleTestTelemetryLogger to the vehicle root. Keep `Start On Play` enabled for test runs; its CSV is written under `Application.persistentDataPath`.
+8. Add WheelColliderSetup, assign the colliders, and apply its starter setup only after checking the selected vehicle's dimensions and mass.
+9. Add WheelVisualSynchronizer and bind each collider to the matching wheel mesh. Check mesh pivots and local axes.
+10. Add MobileVehicleInput and connect UI PointerDown/PointerUp events to the corresponding press/release methods. A Button OnClick alone is not suitable for continuous controls.
+11. Calibrate mass, center of mass, wheel radius, suspension, torque curve, gear ratios, and friction using measured reference data.
 
 ## Test rig assembly
 
