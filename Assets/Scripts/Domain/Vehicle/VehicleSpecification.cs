@@ -1,5 +1,4 @@
 using System;
-using UnityEngine;
 
 namespace AutoLifeSimulator.Domain.Vehicle
 {
@@ -13,54 +12,68 @@ namespace AutoLifeSimulator.Domain.Vehicle
     }
 
     /// <summary>
-    /// Static vehicle configuration. Keep this model free of scene/runtime object references.
+    /// Static vehicle configuration. This domain model has no UnityEngine dependency.
+    /// Persistence and Unity serialization are handled by adapters outside the domain.
     /// </summary>
     [Serializable]
     public sealed class VehicleSpecification
     {
-        [SerializeField] private string vehicleId;
-        [SerializeField] private string displayName;
-        [SerializeField] private float massKg;
-        [SerializeField] private FuelType fuelType;
-        [SerializeField] private float engineDisplacementLitres;
-        [SerializeField] private float idleRpm;
-        [SerializeField] private float redlineRpm;
+        public string VehicleId { get; }
+        public string DisplayName { get; }
+        public float MassKg { get; }
+        public FuelType Fuel { get; }
+        public float EngineDisplacementLitres { get; }
+        public float IdleRpm { get; }
+        public float RedlineRpm { get; }
 
-        public string VehicleId => vehicleId;
-        public string DisplayName => displayName;
-        public float MassKg => massKg;
-        public FuelType Fuel => fuelType;
-        public float EngineDisplacementLitres => engineDisplacementLitres;
-        public float IdleRpm => idleRpm;
-        public float RedlineRpm => redlineRpm;
+        public VehicleSpecification(
+            string vehicleId,
+            string displayName,
+            float massKg,
+            FuelType fuel,
+            float engineDisplacementLitres,
+            float idleRpm,
+            float redlineRpm)
+        {
+            VehicleId = vehicleId;
+            DisplayName = displayName;
+            MassKg = massKg;
+            Fuel = fuel;
+            EngineDisplacementLitres = engineDisplacementLitres;
+            IdleRpm = idleRpm;
+            RedlineRpm = redlineRpm;
+        }
 
         public bool IsValid(out string reason)
         {
-            if (string.IsNullOrWhiteSpace(vehicleId))
+            if (string.IsNullOrWhiteSpace(VehicleId))
             {
                 reason = "Vehicle ID is required.";
                 return false;
             }
 
-            if (string.IsNullOrWhiteSpace(displayName))
+            if (string.IsNullOrWhiteSpace(DisplayName))
             {
                 reason = "Vehicle display name is required.";
                 return false;
             }
 
-            if (massKg <= 0f)
+            if (MassKg <= 0f || float.IsNaN(MassKg) || float.IsInfinity(MassKg))
             {
-                reason = "Vehicle mass must be greater than zero.";
+                reason = "Vehicle mass must be a finite value greater than zero.";
                 return false;
             }
 
-            if (idleRpm < 0f || redlineRpm <= idleRpm)
+            if (IdleRpm < 0f || RedlineRpm <= IdleRpm)
             {
                 reason = "RPM limits are invalid.";
                 return false;
             }
 
-            if (fuelType != FuelType.Electric && engineDisplacementLitres <= 0f)
+            if (Fuel != FuelType.Electric &&
+                (EngineDisplacementLitres <= 0f ||
+                 float.IsNaN(EngineDisplacementLitres) ||
+                 float.IsInfinity(EngineDisplacementLitres)))
             {
                 reason = "Combustion/hybrid engine displacement must be greater than zero.";
                 return false;
