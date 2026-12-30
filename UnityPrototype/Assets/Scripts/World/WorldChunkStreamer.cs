@@ -26,10 +26,11 @@ namespace AutoLifeSimulator.World
             Vector2Int center = new Vector2Int(
                 Mathf.FloorToInt(target.position.x / chunkSize),
                 Mathf.FloorToInt(target.position.z / chunkSize));
-            if (center == lastCenter && loaded.Count > 0) return;
-            lastCenter = center;
-
-            UnloadDistant(center);
+            if (center != lastCenter)
+            {
+                lastCenter = center;
+                UnloadDistant(center);
+            }
             int spawned = 0;
             for (int ring = 0; ring <= loadRadius && spawned < maxChunksPerUpdate; ring++)
             {
