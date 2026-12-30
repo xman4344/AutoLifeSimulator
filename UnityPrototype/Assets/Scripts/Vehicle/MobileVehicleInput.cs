@@ -16,6 +16,7 @@ namespace AutoLifeSimulator.Vehicle
         private bool leftHeld;
         private bool rightHeld;
         private bool handbrakeHeld;
+        private bool clutchHeld;
 
         private void Update()
         {
@@ -27,6 +28,7 @@ namespace AutoLifeSimulator.Vehicle
             float steering = ((rightHeld ? 1f : 0f) - (leftHeld ? 1f : 0f)) * steeringSensitivity;
 
             vehicle.SetDriverInput(throttle, brake, steering, handbrakeHeld);
+            vehicle.SetClutch(clutchHeld ? 0f : 1f);
         }
 
         public void ThrottleDown() => throttleHeld = true;
@@ -39,8 +41,11 @@ namespace AutoLifeSimulator.Vehicle
         public void SteerRightUp() => rightHeld = false;
         public void HandbrakeDown() => handbrakeHeld = true;
         public void HandbrakeUp() => handbrakeHeld = false;
+        public void ClutchDown() => clutchHeld = true;
+        public void ClutchUp() => clutchHeld = false;
 
-        public void SelectReverse() => vehicle?.SelectGear(0);
+        public void SelectReverse() => vehicle?.SelectGear(-1);
+        public void SelectNeutral() => vehicle?.SelectGear(0);
         public void SelectFirstGear() => vehicle?.SelectGear(1);
         public void SelectSecondGear() => vehicle?.SelectGear(2);
         public void SelectThirdGear() => vehicle?.SelectGear(3);
@@ -54,9 +59,13 @@ namespace AutoLifeSimulator.Vehicle
             leftHeld = false;
             rightHeld = false;
             handbrakeHeld = false;
+            clutchHeld = false;
 
             if (vehicle != null)
+            {
                 vehicle.SetDriverInput(0f, 0f, 0f, false);
+                vehicle.SetClutch(1f);
+            }
         }
     }
 }
