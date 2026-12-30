@@ -95,7 +95,7 @@ namespace AutoLifeSimulator.Vehicle
             float coupledRpm = Mathf.Abs(drivenWheelRpm * ratio);
             float freeRevRpm = Mathf.Lerp(idleRpm, redlineRpm, throttleInput);
 
-            float targetRpm = currentGear == 0 || clutchEngagement < 0.02f
+            float targetRpm = clutchEngagement < 0.02f
                 ? freeRevRpm
                 : Mathf.Max(idleRpm, Mathf.Lerp(freeRevRpm, coupledRpm, clutchEngagement));
 
