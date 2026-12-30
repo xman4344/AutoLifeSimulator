@@ -26,6 +26,12 @@ namespace AutoLifeSimulator.Vehicle
         [SerializeField, Min(0.1f)] private float reverseGearRatio = 3.0f;
         [SerializeField, Range(0f, 1f)] private float clutchEngagement = 1f;
 
+        [Header("Differential approximation")]
+        [SerializeField, Range(0f, 1f)] private float frontDifferentialLock;
+        [SerializeField, Range(0f, 1f)] private float rearDifferentialLock;
+        [SerializeField, Min(0f)] private float differentialCouplingGain = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float maximumTorqueBiasFraction = 0.35f;
+
         [Header("Engine model")]
         [SerializeField] private VehicleEngineModel engine;
 
@@ -141,12 +147,37 @@ namespace AutoLifeSimulator.Vehicle
         private void ApplyDriveTorque(float totalTorque)
         {
             int drivenAxles = (frontWheelDrive ? 1 : 0) + (rearWheelDrive ? 1 : 0);
-            float perWheelTorque = drivenAxles > 0 ? totalTorque / (drivenAxles * 2f) : 0f;
+            float axleTorque = drivenAxles > 0 ? totalTorque / drivenAxles : 0f;
 
-            frontLeft.motorTorque = frontWheelDrive ? perWheelTorque : 0f;
-            frontRight.motorTorque = frontWheelDrive ? perWheelTorque : 0f;
-            rearLeft.motorTorque = rearWheelDrive ? perWheelTorque : 0f;
-            rearRight.motorTorque = rearWheelDrive ? perWheelTorque : 0f;
+            if (frontWheelDrive)
+            {
+                DifferentialTorqueModel.Split(
+                    axleTorque, frontLeft.rpm, frontRight.rpm,
+                    frontDifferentialLock, differentialCouplingGain, maximumTorqueBiasFraction,
+                    out float leftTorque, out float rightTorque);
+                frontLeft.motorTorque = leftTorque;
+                frontRight.motorTorque = rightTorque;
+            }
+            else
+            {
+                frontLeft.motorTorque = 0f;
+                frontRight.motorTorque = 0f;
+            }
+
+            if (rearWheelDrive)
+            {
+                DifferentialTorqueModel.Split(
+                    axleTorque, rearLeft.rpm, rearRight.rpm,
+                    rearDifferentialLock, differentialCouplingGain, maximumTorqueBiasFraction,
+                    out float leftTorque, out float rightTorque);
+                rearLeft.motorTorque = leftTorque;
+                rearRight.motorTorque = rightTorque;
+            }
+            else
+            {
+                rearLeft.motorTorque = 0f;
+                rearRight.motorTorque = 0f;
+            }
         }
 
         private void ApplyBrakes()
