@@ -169,6 +169,10 @@ namespace AutoLifeSimulator.EditorTools
             SerializedObject serialized = new SerializedObject(target);
             foreach (var reference in references)
             {
+                // Array properties are populated below; they are not object-reference properties.
+                if (arrayValues != null && reference.name == references[0].name)
+                    continue;
+
                 SerializedProperty property = serialized.FindProperty(reference.name);
                 if (property != null)
                     property.objectReferenceValue = reference.value;
