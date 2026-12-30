@@ -18,7 +18,9 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 ## Unity scene setup
 
 1. Create or open a Unity 6 project using URP, then copy this folder's `Assets` contents into the project's Assets folder.
-2. Create a vehicle root with a Rigidbody, VehicleEngineModel, and VehicleDrivetrainController.
+2. In the Unity Editor, run `Tools > AutoLifeSimulator > Create Vehicle Physics Test Scene`. The editor utility generates `Assets/Scenes/VehiclePhysicsTest.unity`, a placeholder sedan, four assigned WheelColliders, wheel visuals, drivetrain/assist components, a flat track, a ramp, lighting, and a camera.
+3. Open the generated scene and inspect the wheel contact, collider placement, chassis clearance, and ramp orientation before entering Play mode. The generated geometry and values are provisional; the tool does not create mobile UI controls.
+4. For a manually assembled scene, create a vehicle root with a Rigidbody, VehicleEngineModel, and VehicleDrivetrainController.
 3. Add four WheelColliders and assign all four to the drivetrain controller.
 4. Assign the engine component to the drivetrain controller's Engine field.
 5. Add WheelSurfaceGripController and assign the same four WheelColliders. Its friction multipliers are illustrative starting values, not measured coefficients.
