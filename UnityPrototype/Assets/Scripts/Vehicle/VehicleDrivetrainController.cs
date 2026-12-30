@@ -60,6 +60,10 @@ namespace AutoLifeSimulator.Vehicle
         private float rearLeftEscScale = 1f;
         private float rearRightEscScale = 1f;
         private float hillHoldBrakeTorque;
+        private float frontLeftEscBrakeTorque;
+        private float frontRightEscBrakeTorque;
+        private float rearLeftEscBrakeTorque;
+        private float rearRightEscBrakeTorque;
 
         public float EngineRpm => engineRpm;
         public float EngineTorqueNm => engineTorqueNm;
@@ -135,6 +139,15 @@ namespace AutoLifeSimulator.Vehicle
         public void SetHillHoldBrakeTorque(float torque)
         {
             hillHoldBrakeTorque = Mathf.Max(0f, torque);
+        }
+
+        /// <summary>Independent ESC brake requests in Nm, applied even without pedal input.</summary>
+        public void SetEscWheelBrakeTorques(float fl, float fr, float rl, float rr)
+        {
+            frontLeftEscBrakeTorque = Mathf.Max(0f, fl);
+            frontRightEscBrakeTorque = Mathf.Max(0f, fr);
+            rearLeftEscBrakeTorque = Mathf.Max(0f, rl);
+            rearRightEscBrakeTorque = Mathf.Max(0f, rr);
         }
 
         private void FixedUpdate()
@@ -237,10 +250,10 @@ namespace AutoLifeSimulator.Vehicle
             float baseRear = brakeInput * serviceBrakeTorque * rearAbsScale * rearEbdScale;
             float frontHold = hillHoldBrakeTorque;
             float rearHold = Mathf.Max(handbrake ? handbrakeTorque : 0f, hillHoldBrakeTorque);
-            frontLeft.brakeTorque = Mathf.Max(baseFront * frontLeftEscScale, frontHold);
-            frontRight.brakeTorque = Mathf.Max(baseFront * frontRightEscScale, frontHold);
-            rearLeft.brakeTorque = Mathf.Max(baseRear * rearLeftEscScale, rearHold);
-            rearRight.brakeTorque = Mathf.Max(baseRear * rearRightEscScale, rearHold);
+            frontLeft.brakeTorque = Mathf.Max(baseFront * frontLeftEscScale, Mathf.Max(frontHold, frontLeftEscBrakeTorque));
+            frontRight.brakeTorque = Mathf.Max(baseFront * frontRightEscScale, Mathf.Max(frontHold, frontRightEscBrakeTorque));
+            rearLeft.brakeTorque = Mathf.Max(baseRear * rearLeftEscScale, Mathf.Max(rearHold, rearLeftEscBrakeTorque));
+            rearRight.brakeTorque = Mathf.Max(baseRear * rearRightEscScale, Mathf.Max(rearHold, rearRightEscBrakeTorque));
         }
 
         private bool HasRequiredWheels()
