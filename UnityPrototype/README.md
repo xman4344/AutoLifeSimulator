@@ -30,6 +30,10 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 11. Add MobileVehicleInput and connect UI PointerDown/PointerUp events to the corresponding press/release methods. A Button OnClick alone is not suitable for continuous controls.
 12. Calibrate mass, center of mass, wheel radius, suspension, torque curve, gear ratios, and friction using measured reference data.
 
+## Test rig assembly
+
+See [TEST_RIG_SETUP.md](TEST_RIG_SETUP.md) for a repeatable placeholder sedan scene, WheelCollider placement, component wiring, touch-control setup, and test order.
+
 ## Controlled test sequence
 
 1. Begin with a flat, long, level track and all assists disabled. Confirm wheel grounding, stable idle, neutral behavior, forward/reverse direction, and basic steering.
@@ -41,7 +45,7 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 7. Test hill hold on a mild ramp: stop with the brake applied, release the pedal, observe hold duration, then apply throttle and verify release. Repeat in both forward and reverse if the game design requires it.
 8. Export the CSV from the device's app-specific persistent-data folder and compare repeated runs under the same conditions.
 
-The telemetry logger records speed, engine RPM/torque, gear, driver inputs, ABS/TCS scales and slip, EBD rear scale, yaw-rate error, hill-hold state, wheel RPM, wheel brake torque, and grounded-wheel count. It does not automatically score a test or prove correctness.
+The telemetry logger records speed, engine RPM/torque, gear, driver inputs, ABS/TCS scales and slip, EBD rear scale, yaw-rate error, hill-hold state, wheel RPM, wheel brake torque, and grounded-wheel count. The controller applies a nominal front/rear brake bias before EBD; keep the controller's nominal front bias and EBD calculation linked through the exposed setting. It does not automatically score a test or prove correctness.
 
 ## Gear convention
 
