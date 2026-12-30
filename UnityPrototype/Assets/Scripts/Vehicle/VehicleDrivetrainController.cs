@@ -81,6 +81,7 @@ namespace AutoLifeSimulator.Vehicle
         public bool RearWheelDrive => rearWheelDrive;
         public float SteeringInput => steeringInput;
         public float MaxSteerAngleDegrees => maxSteerAngle;
+        public float FrontBrakeBias => frontBrakeBias;
         public float WheelbaseMeters => frontLeft != null && rearLeft != null
             ? Mathf.Abs(transform.InverseTransformPoint(frontLeft.transform.position).z - transform.InverseTransformPoint(rearLeft.transform.position).z)
             : 0f;
