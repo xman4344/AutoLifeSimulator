@@ -71,7 +71,9 @@ namespace AutoLifeSimulator.Vehicle
 
             float targetFrontBrakeScale = 1f;
             float targetRearBrakeScale = 1f;
-            if (absEnabled && vehicle.BrakeInput > 0.05f)
+            // ESC selective braking must also be covered by ABS, even when the driver
+            // is not pressing the service-brake pedal.
+            if (absEnabled && (vehicle.BrakeInput > 0.05f || vehicle.HasEscBrakeRequest))
             {
                 if (measuredFrontBrakeSlip > absSlipThreshold)
                     targetFrontBrakeScale = absMinimumBrakeScale;
