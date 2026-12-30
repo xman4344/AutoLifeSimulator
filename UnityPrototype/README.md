@@ -1,0 +1,30 @@
+# Unity vehicle prototype
+
+This folder is the isolated Unity migration track for AutoLifeSimulator. The existing Godot project on `main` is intentionally untouched.
+
+## Current contents
+
+- `Assets/Scripts/Vehicle/VehicleDrivetrainController.cs`: first-pass WheelCollider controller with steering, service brake, handbrake, selectable forward/reverse gears, clutch engagement, engine RPM response, and a configurable torque curve.
+
+## Unity editor setup
+
+1. Create or open a Unity 6 project using the Universal Render Pipeline (URP).
+2. Copy the `Assets` folder from this directory into the Unity project's Assets folder.
+3. Create a vehicle root GameObject and add a Rigidbody.
+4. Add four WheelCollider components and assign them to the controller's four wheel fields.
+5. Configure wheel radius, suspension distance, spring/damper, friction curves, Rigidbody mass, and center of mass using measured vehicle data.
+6. Connect an input component to `SetDriverInput`; call `SelectGear` and `SetClutch` from the transmission/input layer.
+7. Add wheel visual meshes and synchronize their transforms using WheelCollider.GetWorldPose in a separate visual component.
+
+## Important limitations
+
+This is an initial code foundation, not a validated vehicle simulation and not yet a complete Unity project. It has not been compiled in the Unity Editor or tested on Android in this repository. The engine torque curve and gear ratios are placeholders for prototype tuning, not measured specifications. Neutral, gearbox shift dynamics, differential behavior, tire load sensitivity, engine inertia, drivetrain losses, audio, damage, and telemetry UI remain to be implemented and tested.
+
+## Acceptance checks
+
+- Vehicle remains stable at rest and under braking.
+- Steering changes direction without uncontrolled oscillation.
+- RPM responds to throttle and clutch engagement.
+- Gear ratio changes wheel torque and coupled RPM in the expected direction.
+- Reverse drives backward.
+- No claim of realism is made until handling is calibrated against reference data and tested on target Android devices.
