@@ -82,6 +82,9 @@ namespace AutoLifeSimulator.Vehicle
         public float SteeringInput => steeringInput;
         public float MaxSteerAngleDegrees => maxSteerAngle;
         public float FrontBrakeBias => frontBrakeBias;
+        public bool HasEscBrakeRequest =>
+            frontLeftEscBrakeTorque > 0.01f || frontRightEscBrakeTorque > 0.01f ||
+            rearLeftEscBrakeTorque > 0.01f || rearRightEscBrakeTorque > 0.01f;
         public float WheelbaseMeters => frontLeft != null && rearLeft != null
             ? Mathf.Abs(transform.InverseTransformPoint(frontLeft.transform.position).z - transform.InverseTransformPoint(rearLeft.transform.position).z)
             : 0f;
@@ -254,10 +257,10 @@ namespace AutoLifeSimulator.Vehicle
             float baseRear = brakeInput * serviceBrakeTorque * rearPerWheelBias * rearAbsScale * rearEbdScale;
             float frontHold = hillHoldBrakeTorque;
             float rearHold = Mathf.Max(handbrake ? handbrakeTorque : 0f, hillHoldBrakeTorque);
-            frontLeft.brakeTorque = Mathf.Max(baseFront * frontLeftEscScale, Mathf.Max(frontHold, frontLeftEscBrakeTorque));
-            frontRight.brakeTorque = Mathf.Max(baseFront * frontRightEscScale, Mathf.Max(frontHold, frontRightEscBrakeTorque));
-            rearLeft.brakeTorque = Mathf.Max(baseRear * rearLeftEscScale, Mathf.Max(rearHold, rearLeftEscBrakeTorque));
-            rearRight.brakeTorque = Mathf.Max(baseRear * rearRightEscScale, Mathf.Max(rearHold, rearRightEscBrakeTorque));
+            frontLeft.brakeTorque = Mathf.Max(baseFront * frontLeftEscScale, Mathf.Max(frontHold, frontLeftEscBrakeTorque * frontAbsScale));
+            frontRight.brakeTorque = Mathf.Max(baseFront * frontRightEscScale, Mathf.Max(frontHold, frontRightEscBrakeTorque * frontAbsScale));
+            rearLeft.brakeTorque = Mathf.Max(baseRear * rearLeftEscScale, Mathf.Max(rearHold, rearLeftEscBrakeTorque * rearAbsScale));
+            rearRight.brakeTorque = Mathf.Max(baseRear * rearRightEscScale, Mathf.Max(rearHold, rearRightEscBrakeTorque * rearAbsScale));
         }
 
         private bool HasRequiredWheels()
