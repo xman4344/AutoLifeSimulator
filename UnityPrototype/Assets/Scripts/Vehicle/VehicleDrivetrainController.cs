@@ -118,7 +118,26 @@ namespace AutoLifeSimulator.Vehicle
             rearAbsScale = Mathf.Clamp01(rearBrakeScale);
         }
 
-        public void SetEbdScales(float frontScale, float rearScale)\n        {\n            frontEbdScale = Mathf.Clamp01(frontScale);\n            rearEbdScale = Mathf.Clamp01(rearScale);\n        }\n\n        public void SetEscWheelScales(float fl, float fr, float rl, float rr)\n        {\n            frontLeftEscScale = Mathf.Clamp(fl, 0f, 2f);\n            frontRightEscScale = Mathf.Clamp(fr, 0f, 2f);\n            rearLeftEscScale = Mathf.Clamp(rl, 0f, 2f);\n            rearRightEscScale = Mathf.Clamp(rr, 0f, 2f);\n        }\n\n        public void SetHillHoldBrakeTorque(float torque)\n        {\n            hillHoldBrakeTorque = Mathf.Max(0f, torque);\n        }\n\n        private void FixedUpdate()
+        public void SetEbdScales(float frontScale, float rearScale)
+        {
+            frontEbdScale = Mathf.Clamp01(frontScale);
+            rearEbdScale = Mathf.Clamp01(rearScale);
+        }
+
+        public void SetEscWheelScales(float fl, float fr, float rl, float rr)
+        {
+            frontLeftEscScale = Mathf.Clamp(fl, 0f, 2f);
+            frontRightEscScale = Mathf.Clamp(fr, 0f, 2f);
+            rearLeftEscScale = Mathf.Clamp(rl, 0f, 2f);
+            rearRightEscScale = Mathf.Clamp(rr, 0f, 2f);
+        }
+
+        public void SetHillHoldBrakeTorque(float torque)
+        {
+            hillHoldBrakeTorque = Mathf.Max(0f, torque);
+        }
+
+        private void FixedUpdate()
         {
             if (!HasRequiredWheels())
                 return;
