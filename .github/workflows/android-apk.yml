@@ -3,6 +3,8 @@ name: Android APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -64,25 +66,43 @@ jobs:
           use_preset_export_path: true
           presets_to_export: Android
           verbose: true
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+
+      - name: Locate exported APK
+        run: |
+          APK_PATH="$(find build -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "No APK found under build/. Files present:"
+            find build -maxdepth 4 -type f -print
+            exit 1
+          fi
+          echo "APK_PATH=$APK_PATH" >> "$GITHUB_ENV"
+          echo "Found APK: $APK_PATH"
 
       - name: Verify APK exists
         run: |
-          test -s build/AutoLifeSimulator-debug.apk
-          file build/AutoLifeSimulator-debug.apk
-          sha256sum build/AutoLifeSimulator-debug.apk
+          test -s "$APK_PATH"
+          file "$APK_PATH"
+          sha256sum "$APK_PATH"
 
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 31
           arch: x86_64
           profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            adb install build/AutoLifeSimulator-debug.apk
+            adb install "$APK_PATH"
             adb shell monkey -p com.xman4344.autolifesimulator 1
             sleep 15
             adb shell pidof com.xman4344.autolifesimulator
-            if adb logcat -d | grep -E "FATAL EXCEPTION|Process: com.xman4344.autolifesimulator"; then
+            if adb logcat -d | grep -F "Process: com.xman4344.autolifesimulator"; then
               exit 1
             fi
 
@@ -90,6 +110,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AutoLifeSimulator-debug-apk
-          path: build/AutoLifeSimulator-debug.apk
+          path: build/**/*.apk
           if-no-files-found: error
           retention-days: 14

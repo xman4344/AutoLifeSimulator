@@ -33,7 +33,7 @@ func _build_world() -> void:
 	ground.name = "Ground"
 	var ground_mesh := MeshInstance3D.new()
 	var plane := BoxMesh.new()
-	plane.size = Vector3(220.0, 1.0, 220.0)
+	plane.size = Vector3(20000.0, 1.0, 20000.0)
 	ground_mesh.mesh = plane
 	ground_mesh.position.y = -0.55
 	var ground_mat := StandardMaterial3D.new()
@@ -49,11 +49,11 @@ func _build_world() -> void:
 	add_child(ground)
 
 	# Simple practice road and visible lane markings.
-	_add_box(self, Vector3(0, -0.02, 0), Vector3(12, 0.08, 150), Color(0.12, 0.13, 0.15))
-	for z in range(-70, 75, 10):
-		_add_box(self, Vector3(0, 0.04, z), Vector3(0.18, 0.04, 4), Color(0.92, 0.88, 0.62))
+	_add_box(self, Vector3(0, -0.02, 0), Vector3(12, 0.08, 10000), Color(0.12, 0.13, 0.15))
+	for z in range(-4980, 5000, 40):
+		_add_box(self, Vector3(0, 0.04, z), Vector3(0.18, 0.04, 16), Color(0.92, 0.88, 0.62))
 	for side in [-1, 1]:
-		_add_box(self, Vector3(side * 6.2, 0.03, 0), Vector3(0.25, 0.05, 150), Color(0.85, 0.85, 0.82))
+		_add_box(self, Vector3(side * 6.2, 0.03, 0), Vector3(0.25, 0.05, 10000), Color(0.85, 0.85, 0.82))
 
 func _add_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
 	var mesh_instance := MeshInstance3D.new()
