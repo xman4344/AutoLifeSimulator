@@ -43,6 +43,8 @@ namespace AutoLifeSimulator.Vehicle
         [SerializeField] private int groundedWheelCount;
 
         private RoadSurface appliedSurface;
+        private WheelFrictionCurve[] baseForwardFriction;
+        private WheelFrictionCurve[] baseSidewaysFriction;
 
         public RoadSurface ActiveSurface => activeSurface;
         public float MaximumForwardSlip => maximumForwardSlip;
@@ -51,6 +53,7 @@ namespace AutoLifeSimulator.Vehicle
 
         private void Awake()
         {
+            CacheBaseFriction();
             appliedSurface = (RoadSurface)(-1);
             ApplySurfaceProfile();
         }
@@ -93,21 +96,44 @@ namespace AutoLifeSimulator.Vehicle
                 return;
 
             SurfaceGrip profile = FindProfile(activeSurface);
-            foreach (WheelCollider wheel in wheels)
+            if (baseForwardFriction == null || baseForwardFriction.Length != wheels.Length)
+                CacheBaseFriction();
+
+            for (int i = 0; i < wheels.Length; i++)
             {
+                WheelCollider wheel = wheels[i];
                 if (wheel == null)
                     continue;
 
-                WheelFrictionCurve forward = wheel.forwardFriction;
+                WheelFrictionCurve forward = baseForwardFriction[i];
                 forward.stiffness *= profile.longitudinalMultiplier;
                 wheel.forwardFriction = forward;
 
-                WheelFrictionCurve sideways = wheel.sidewaysFriction;
+                WheelFrictionCurve sideways = baseSidewaysFriction[i];
                 sideways.stiffness *= profile.lateralMultiplier;
                 wheel.sidewaysFriction = sideways;
             }
 
             appliedSurface = activeSurface;
+        }
+
+
+        private void CacheBaseFriction()
+        {
+            if (wheels == null)
+                return;
+
+            baseForwardFriction = new WheelFrictionCurve[wheels.Length];
+            baseSidewaysFriction = new WheelFrictionCurve[wheels.Length];
+
+            for (int i = 0; i < wheels.Length; i++)
+            {
+                if (wheels[i] == null)
+                    continue;
+
+                baseForwardFriction[i] = wheels[i].forwardFriction;
+                baseSidewaysFriction[i] = wheels[i].sidewaysFriction;
+            }
         }
 
         private SurfaceGrip FindProfile(RoadSurface surface)
