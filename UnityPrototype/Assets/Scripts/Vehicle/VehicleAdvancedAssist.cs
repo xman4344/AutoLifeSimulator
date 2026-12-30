@@ -56,7 +56,7 @@ namespace AutoLifeSimulator.Vehicle
 
             float dt = Time.fixedDeltaTime;
             float forwardSpeed = transform.InverseTransformDirection(body.velocity).z;
-            float deceleration = Mathf.Max(0f, (previousForwardSpeed - forwardSpeed) / Mathf.Max(dt, 0.0001f));
+            float deceleration = Mathf.Max(0f, (Mathf.Abs(previousForwardSpeed) - Mathf.Abs(forwardSpeed)) / Mathf.Max(dt, 0.0001f));
             previousForwardSpeed = forwardSpeed;
 
             ApplyEbd(deceleration);
