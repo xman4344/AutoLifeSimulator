@@ -44,3 +44,22 @@ This is an initial code foundation, not a validated vehicle simulation and not y
 5. Test on a flat test track before adding road slopes, bumps, or traffic.
 
 The input bridge does not create UI controls, and the wheel setup component does not infer correct suspension or tire data. Those remain scene/model configuration and validation tasks.
+
+## Engine and manual gearbox foundation
+
+- `VehicleEngineModel.cs` adds a crankshaft rotational-inertia state, RPM, a configurable torque curve, friction losses, idle assistance, and a bounded clutch-slip torque calculation.
+- `VehicleDrivetrainController.cs` now consumes clutch torque from the engine model and applies the selected gear ratio and final-drive ratio to the driven wheels.
+- Gear convention is now explicit: `-1 = reverse`, `0 = neutral`, and `1..N = forward gears`.
+- `MobileVehicleInput.cs` exposes clutch press/release and neutral/reverse controls.
+
+### Required scene wiring
+
+1. Add `VehicleEngineModel` to the same root GameObject as the Rigidbody and drivetrain controller, then assign it to the controller's Engine field.
+2. Configure engine idle RPM, redline, inertia, friction, clutch capacity, and torque curve from a selected reference vehicle.
+3. Connect the clutch UI control using PointerDown -> `ClutchDown` and PointerUp -> `ClutchUp`.
+4. Connect reverse and neutral buttons to their matching methods. The mobile input script releases the clutch by default; holding the clutch button disengages it.
+5. Verify direction, clutch slip, stall/idle behavior, RPM response, and gear changes in a controlled test scene.
+
+### Model limitations
+
+The engine is a simplified single-inertia model. It does not yet simulate individual cylinders, combustion cycles, starter motor, fuel/air control, engine temperature, gear synchronizers, shift time, differential torque bias, tire load sensitivity, or drivetrain compliance. The clutch model is a bounded slip-torque approximation and requires calibration. Do not treat its current defaults as vehicle specifications or validated realism.
