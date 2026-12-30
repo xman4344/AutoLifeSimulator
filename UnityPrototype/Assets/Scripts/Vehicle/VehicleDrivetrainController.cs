@@ -38,6 +38,7 @@ namespace AutoLifeSimulator.Vehicle
         [Header("Driver controls")]
         [SerializeField, Range(10f, 45f)] private float maxSteerAngle = 30f;
         [SerializeField, Min(0f)] private float serviceBrakeTorque = 1800f;
+        [SerializeField, Range(0.5f, 0.8f)] private float frontBrakeBias = 0.62f;
         [SerializeField, Min(0f)] private float handbrakeTorque = 3000f;
 
         [Header("Runtime telemetry (read only)")]
@@ -246,8 +247,10 @@ namespace AutoLifeSimulator.Vehicle
 
         private void ApplyBrakes()
         {
-            float baseFront = brakeInput * serviceBrakeTorque * frontAbsScale * frontEbdScale;
-            float baseRear = brakeInput * serviceBrakeTorque * rearAbsScale * rearEbdScale;
+            float frontPerWheelBias = frontBrakeBias * 2f;
+            float rearPerWheelBias = (1f - frontBrakeBias) * 2f;
+            float baseFront = brakeInput * serviceBrakeTorque * frontPerWheelBias * frontAbsScale * frontEbdScale;
+            float baseRear = brakeInput * serviceBrakeTorque * rearPerWheelBias * rearAbsScale * rearEbdScale;
             float frontHold = hillHoldBrakeTorque;
             float rearHold = Mathf.Max(handbrake ? handbrakeTorque : 0f, hillHoldBrakeTorque);
             frontLeft.brakeTorque = Mathf.Max(baseFront * frontLeftEscScale, Mathf.Max(frontHold, frontLeftEscBrakeTorque));
