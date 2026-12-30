@@ -53,6 +53,13 @@ namespace AutoLifeSimulator.Vehicle
         private float tractionControlScale = 1f;
         private float frontAbsScale = 1f;
         private float rearAbsScale = 1f;
+        private float frontEbdScale = 1f;
+        private float rearEbdScale = 1f;
+        private float frontLeftEscScale = 1f;
+        private float frontRightEscScale = 1f;
+        private float rearLeftEscScale = 1f;
+        private float rearRightEscScale = 1f;
+        private float hillHoldBrakeTorque;
 
         public float EngineRpm => engineRpm;
         public float EngineTorqueNm => engineTorqueNm;
@@ -67,6 +74,11 @@ namespace AutoLifeSimulator.Vehicle
         public WheelCollider RearRightWheel => rearRight;
         public bool FrontWheelDrive => frontWheelDrive;
         public bool RearWheelDrive => rearWheelDrive;
+        public float SteeringInput => steeringInput;
+        public float MaxSteerAngleDegrees => maxSteerAngle;
+        public float WheelbaseMeters => frontLeft != null && rearLeft != null
+            ? Mathf.Abs(transform.InverseTransformPoint(frontLeft.transform.position).z - transform.InverseTransformPoint(rearLeft.transform.position).z)
+            : 0f;
 
         private void Awake()
         {
@@ -106,7 +118,7 @@ namespace AutoLifeSimulator.Vehicle
             rearAbsScale = Mathf.Clamp01(rearBrakeScale);
         }
 
-        private void FixedUpdate()
+        public void SetEbdScales(float frontScale, float rearScale)\n        {\n            frontEbdScale = Mathf.Clamp01(frontScale);\n            rearEbdScale = Mathf.Clamp01(rearScale);\n        }\n\n        public void SetEscWheelScales(float fl, float fr, float rl, float rr)\n        {\n            frontLeftEscScale = Mathf.Clamp01(fl);\n            frontRightEscScale = Mathf.Clamp01(fr);\n            rearLeftEscScale = Mathf.Clamp01(rl);\n            rearRightEscScale = Mathf.Clamp01(rr);\n        }\n\n        public void SetHillHoldBrakeTorque(float torque)\n        {\n            hillHoldBrakeTorque = Mathf.Max(0f, torque);\n        }\n\n        private void FixedUpdate()
         {
             if (!HasRequiredWheels())
                 return;
