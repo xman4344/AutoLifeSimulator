@@ -39,6 +39,10 @@ namespace AutoLifeSimulator.Vehicle
         private float previousForwardSpeed;
         private float holdTimer;
 
+        public float CurrentEbdRearScale => currentEbdRearScale;
+        public float YawRateError => yawRateError;
+        public bool HillHoldActive => hillHoldActive;
+
         private void Awake()
         {
             vehicle = GetComponent<VehicleDrivetrainController>();
