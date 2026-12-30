@@ -32,8 +32,6 @@ namespace AutoLifeSimulator.Vehicle
             float speedDifference = rightWheelRpm - leftWheelRpm;
             float coupling = Mathf.Clamp(speedDifference * Mathf.Max(0f, couplingGain), -maxTransfer, maxTransfer);
 
-            // Reverse the coupling direction when axle torque is reversed.
-            coupling *= Mathf.Sign(axleTorqueNm);
             leftTorqueNm = half + coupling;
             rightTorqueNm = half - coupling;
         }
