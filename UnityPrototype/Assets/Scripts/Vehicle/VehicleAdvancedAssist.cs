@@ -19,6 +19,7 @@ namespace AutoLifeSimulator.Vehicle
         [SerializeField] private bool escEnabled = true;
         [SerializeField, Min(0.1f)] private float yawErrorThreshold = 0.22f;
         [SerializeField, Range(0f, 1f)] private float escBrakeReduction = 0.45f;
+        [SerializeField, Min(0f)] private float maximumEscBrakeTorqueNm = 1200f;
         [SerializeField, Min(0f)] private float minimumEscSpeedMps = 3f;
 
         [Header("Hill Start Assist")]
@@ -78,7 +79,7 @@ namespace AutoLifeSimulator.Vehicle
 
         private void ApplyEsc(float forwardSpeed)
         {
-            float fl = 1f, fr = 1f, rl = 1f, rr = 1f;
+            float fl = 0f, fr = 0f, rl = 0f, rr = 0f;
             float wheelbase = vehicle.WheelbaseMeters;
             if (escEnabled && Mathf.Abs(forwardSpeed) >= minimumEscSpeedMps &&
                 wheelbase > 0.5f && Mathf.Abs(vehicle.SteeringInput) > 0.05f)
@@ -92,21 +93,20 @@ namespace AutoLifeSimulator.Vehicle
                 {
                     float intervention = Mathf.Clamp01(
                         (Mathf.Abs(yawRateError) - yawErrorThreshold) / (yawErrorThreshold * 2f));
-                    float scale = 1f + escBrakeReduction * intervention;
+                    float requestedBrakeTorque = maximumEscBrakeTorqueNm * escBrakeReduction * intervention;
                     bool understeer = yawRateError * targetYawRate > 0f;
 
-                    // Prototype heuristic: understeer brakes the inside rear wheel;
-                    // oversteer brakes the outside front wheel.
+                    // Prototype heuristic only; validate wheel selection in controlled tests.
                     bool steeringLeft = steerRadians > 0f;
                     if (understeer)
                     {
-                        if (steeringLeft) rl = scale;
-                        else rr = scale;
+                        if (steeringLeft) rl = requestedBrakeTorque;
+                        else rr = requestedBrakeTorque;
                     }
                     else
                     {
-                        if (steeringLeft) fr = scale;
-                        else fl = scale;
+                        if (steeringLeft) fr = requestedBrakeTorque;
+                        else fl = requestedBrakeTorque;
                     }
                 }
             }
@@ -115,7 +115,7 @@ namespace AutoLifeSimulator.Vehicle
                 yawRateError = 0f;
             }
 
-            vehicle.SetEscWheelScales(fl, fr, rl, rr);
+            vehicle.SetEscWheelScales(1f, 1f, 1f, 1f);\n            vehicle.SetEscWheelBrakeTorques(fl, fr, rl, rr);
         }
 
         private void UpdateHillHold(float forwardSpeed, float dt)
