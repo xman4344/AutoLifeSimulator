@@ -14,12 +14,13 @@ This folder is the isolated Unity migration track for AutoLifeSimulator. The exi
 - `WheelColliderSetup.cs`: configurable starter wheel radius, suspension, and friction setup.
 - `WheelVisualSynchronizer.cs`: visual wheel mesh pose synchronization.
 - `MobileVehicleInput.cs`: touch input bridge for throttle, brake, steering, handbrake, clutch, and gear selection.
+- `VehicleTestKeyboardInput.cs`: desktop keyboard input for the generated test rig; not used as the mobile control system.
 
 ## Unity scene setup
 
 1. Create or open a Unity 6 project using URP, then copy this folder's `Assets` contents into the project's Assets folder.
 2. In the Unity Editor, run `Tools > AutoLifeSimulator > Create Vehicle Physics Test Scene`. The editor utility generates `Assets/Scenes/VehiclePhysicsTest.unity`, a placeholder sedan, four assigned WheelColliders, wheel visuals, drivetrain/assist components, a flat track, a ramp, lighting, and a camera.
-3. Open the generated scene and inspect the wheel contact, collider placement, chassis clearance, and ramp orientation before entering Play mode. The generated geometry and values are provisional; the tool does not create mobile UI controls.
+3. Open the generated scene and inspect the wheel contact, collider placement, chassis clearance, and ramp orientation before entering Play mode. The generated geometry and values are provisional; the tool does not create mobile UI controls. For Editor testing, use W/Up to accelerate, S/Down to brake, A/D or arrow keys to steer, Space for handbrake, Left Shift to disengage the clutch, R for reverse, N for neutral, and 1–5 for forward gears.
 4. For a manually assembled scene, create a vehicle root with a Rigidbody, VehicleEngineModel, and VehicleDrivetrainController.
 3. Add four WheelColliders and assign all four to the drivetrain controller.
 4. Assign the engine component to the drivetrain controller's Engine field.
