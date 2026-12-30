@@ -15,6 +15,9 @@ namespace AutoLifeSimulator.Vehicle
         [SerializeField] private WheelCollider rearLeft;
         [SerializeField] private WheelCollider rearRight;
 
+        [Header("Vehicle body")]
+        [SerializeField] private Vector3 centerOfMassOffset = new Vector3(0f, -0.35f, 0.05f);
+
         [Header("Drive layout")]
         [SerializeField] private bool frontWheelDrive;
         [SerializeField] private bool rearWheelDrive = true;
@@ -58,6 +61,7 @@ namespace AutoLifeSimulator.Vehicle
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            body.centerOfMass = centerOfMassOffset;
             engineRpm = idleRpm;
             ValidateWheelSetup();
         }
@@ -108,11 +112,8 @@ namespace AutoLifeSimulator.Vehicle
             engineTorqueNm = peakTorqueNm * Mathf.Max(0f, torqueCurve.Evaluate(normalizedRpm)) * throttleInput;
 
             float wheelTorque = 0f;
-            if (currentGear > 0 || currentGear == 0)
-            {
-                float gearRatio = GetCurrentGearRatio();
-                wheelTorque = engineTorqueNm * gearRatio * finalDriveRatio * clutchEngagement;
-            }
+            float gearRatio = GetCurrentGearRatio();
+            wheelTorque = engineTorqueNm * gearRatio * finalDriveRatio * clutchEngagement;
 
             ApplyDriveTorque(wheelTorque);
             ApplyBrakes();
