@@ -54,7 +54,7 @@ jobs:
           EOF
 
       - name: Prepare export directory
-        run: mkdir -p build
+        run: mkdir -p build/diagnostics
 
       - name: Export Android debug APK
         uses: firebelley/godot-export@v8.0.0
@@ -88,7 +88,7 @@ jobs:
           file "$APK_PATH"
           sha256sum "$APK_PATH"
 
-      - name: Install and launch on Android emulator
+      - name: Install, launch, and collect emulator diagnostics
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -98,18 +98,55 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
+            set -euxo pipefail
+            mkdir -p build/diagnostics
+            adb devices -l | tee build/diagnostics/adb-devices.txt
+            adb wait-for-device
+            for i in $(seq 1 120); do
+              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$BOOTED" = "1" ]; then break; fi
+              sleep 2
+            done
+            if [ "$BOOTED" != "1" ]; then
+              adb shell getprop > build/diagnostics/getprop.txt || true
+              adb logcat -d -v threadtime > build/diagnostics/logcat-boot-timeout.txt || true
+              echo "Emulator did not finish booting; this is an infrastructure failure, not an app crash result."
+              exit 1
+            fi
+            adb shell getprop > build/diagnostics/getprop.txt
+            adb shell cat /proc/meminfo > build/diagnostics/meminfo-before.txt || true
             adb install "$APK_PATH"
+            adb shell pm path com.xman4344.autolifesimulator
+            adb logcat -c
             adb shell monkey -p com.xman4344.autolifesimulator 1
-            sleep 15
-            adb shell pidof com.xman4344.autolifesimulator
-            if adb logcat -d | grep -F "Process: com.xman4344.autolifesimulator"; then
+            sleep 20
+            adb shell pidof com.xman4344.autolifesimulator > build/diagnostics/app-pid.txt || true
+            adb shell dumpsys activity activities > build/diagnostics/activities.txt || true
+            adb shell dumpsys meminfo > build/diagnostics/meminfo-after.txt || true
+            adb logcat -d -v threadtime > build/diagnostics/logcat.txt
+            if [ ! -s build/diagnostics/app-pid.txt ]; then
+              echo "App process was not present after launch. Inspect logcat and emulator diagnostics artifact."
+              exit 1
+            fi
+            if grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV|ANR in com\\.xman4344\\.autolifesimulator" build/diagnostics/logcat.txt; then
+              echo "App-specific crash or ANR signature detected."
               exit 1
             fi
 
       - name: Upload APK artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: AutoLifeSimulator-debug-apk
           path: build/**/*.apk
-          if-no-files-found: error
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoLifeSimulator-emulator-diagnostics
+          path: build/diagnostics/**
+          if-no-files-found: ignore
           retention-days: 14
