@@ -28,3 +28,19 @@ This is an initial code foundation, not a validated vehicle simulation and not y
 - Gear ratio changes wheel torque and coupled RPM in the expected direction.
 - Reverse drives backward.
 - No claim of realism is made until handling is calibrated against reference data and tested on target Android devices.
+
+## Additional vehicle components
+
+- `WheelVisualSynchronizer.cs`: updates wheel mesh transforms from WheelCollider poses.
+- `WheelColliderSetup.cs`: applies a configurable starter radius, suspension spring/damper, and friction stiffness to assigned wheel colliders.
+- `MobileVehicleInput.cs`: touch-input bridge with press/release methods for throttle, brake, steering, and handbrake, plus explicit gear selection methods.
+
+## Scene wiring for the next prototype pass
+
+1. Add `WheelColliderSetup` to the vehicle root, assign the four WheelColliders, then use its component context menu to apply starter values.
+2. Add `WheelVisualSynchronizer` and bind each WheelCollider to its matching wheel mesh. Wheel mesh pivots and local axes must be checked in the actual model.
+3. Add `MobileVehicleInput`, assign the drivetrain controller, and connect each mobile UI control's PointerDown and PointerUp events to the matching Down/Up method. A standard Button OnClick is not sufficient for continuous throttle/steering.
+4. Set the Rigidbody mass and center-of-mass offset from the selected vehicle's measured/reference data. The controller's initial center-of-mass value is only a placeholder.
+5. Test on a flat test track before adding road slopes, bumps, or traffic.
+
+The input bridge does not create UI controls, and the wheel setup component does not infer correct suspension or tire data. Those remain scene/model configuration and validation tasks.
