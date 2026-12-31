@@ -129,8 +129,11 @@ namespace AutoLifeSimulator.EditorTools
             Assign(drive, "engine", engine);
             AssignArray(grip, "wheels", new Object[] { fl, fr, rl, rr });
             AssignArray(wheelSetup, "wheels", new Object[] { fl, fr, rl, rr });
-            AssignArray(absTcs, "wheels", new Object[] { fl, fr, rl, rr });
             Assign(input, "vehicle", drive);
+#if UNITY_EDITOR
+            VehicleTestKeyboardInput keyboard = root.AddComponent<VehicleTestKeyboardInput>();
+            Assign(keyboard, "vehicle", drive);
+#endif
 
             SerializedObject s = new SerializedObject(sync);
             SerializedProperty list = s.FindProperty("wheels");
