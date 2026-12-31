@@ -20,6 +20,7 @@ namespace AutoLifeSimulator.Vehicle
 
         private void Update()
         {
+#if UNITY_EDITOR
             if (vehicle == null)
                 return;
 
@@ -42,6 +43,7 @@ namespace AutoLifeSimulator.Vehicle
             if (Input.GetKeyDown(KeyCode.Alpha3)) vehicle.SelectGear(3);
             if (Input.GetKeyDown(KeyCode.Alpha4)) vehicle.SelectGear(4);
             if (Input.GetKeyDown(KeyCode.Alpha5)) vehicle.SelectGear(5);
+#endif
         }
 
         private void OnDisable()
