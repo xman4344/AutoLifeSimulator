@@ -55,10 +55,32 @@ namespace AutoLifeSimulator.Vehicle
                 return;
             }
 
-            yaw += Input.GetAxis("Mouse X") * orbitSensitivity;
-            pitch -= Input.GetAxis("Mouse Y") * orbitSensitivity;
+            float dragX = Input.GetAxis("Mouse X");
+            float dragY = Input.GetAxis("Mouse Y");
+            float zoom = Input.mouseScrollDelta.y;
+            if (Input.touchCount == 1)
+            {
+                Touch touch = Input.GetTouch(0);
+                if (touch.position.x > Screen.width * 0.35f && touch.phase == TouchPhase.Moved)
+                {
+                    dragX = touch.deltaPosition.x * 0.025f;
+                    dragY = touch.deltaPosition.y * 0.025f;
+                }
+            }
+            else if (Input.touchCount >= 2)
+            {
+                Touch first = Input.GetTouch(0);
+                Touch second = Input.GetTouch(1);
+                Vector2 firstPrev = first.position - first.deltaPosition;
+                Vector2 secondPrev = second.position - second.deltaPosition;
+                float previousGap = Vector2.Distance(firstPrev, secondPrev);
+                float currentGap = Vector2.Distance(first.position, second.position);
+                zoom = (currentGap - previousGap) * 0.02f;
+            }
+            yaw += dragX * orbitSensitivity;
+            pitch -= dragY * orbitSensitivity;
             pitch = Mathf.Clamp(pitch, 5f, 75f);
-            distance = Mathf.Clamp(distance - Input.mouseScrollDelta.y * zoomSensitivity, 3f, 18f);
+            distance = Mathf.Clamp(distance - zoom * zoomSensitivity, 3f, 18f);
             Vector3 pivot = target.position + Vector3.up * lookHeight;
             Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 position = pivot - orbit * Vector3.forward * distance;
