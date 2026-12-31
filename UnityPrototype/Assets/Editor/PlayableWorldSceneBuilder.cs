@@ -98,8 +98,6 @@ namespace AutoLifeSimulator.EditorTools
             rb.centerOfMass = new Vector3(0f, -0.35f, 0.05f);
 
             GameObject body = MakeChildCube(root.transform, "Vehicle_Body", Vector3.zero, new Vector3(1.85f, 0.58f, 4.25f), new Color(0.12f, 0.34f, 0.68f));
-            BoxCollider box = body.AddComponent<BoxCollider>();
-            box.size = Vector3.one;
 
             GameObject cabin = MakeChildCube(root.transform, "Vehicle_Cabin", new Vector3(0f, 0.48f, -0.12f), new Vector3(1.48f, 0.62f, 2.05f), new Color(0.16f, 0.25f, 0.32f));
             Collider cabinCollider = cabin.GetComponent<Collider>();
@@ -122,7 +120,7 @@ namespace AutoLifeSimulator.EditorTools
             WheelSurfaceGripController grip = root.AddComponent<WheelSurfaceGripController>();
             VehicleStabilityAssist absTcs = root.AddComponent<VehicleStabilityAssist>();
             VehicleAdvancedAssist advanced = root.AddComponent<VehicleAdvancedAssist>();
-            root.AddComponent<WheelColliderSetup>();
+            WheelColliderSetup wheelSetup = root.AddComponent<WheelColliderSetup>();
             WheelVisualSynchronizer sync = root.AddComponent<WheelVisualSynchronizer>();
             MobileVehicleInput input = root.AddComponent<MobileVehicleInput>();
 
@@ -130,6 +128,7 @@ namespace AutoLifeSimulator.EditorTools
             Assign(drive, "rearLeft", rl); Assign(drive, "rearRight", rr);
             Assign(drive, "engine", engine);
             AssignArray(grip, "wheels", new Object[] { fl, fr, rl, rr });
+            AssignArray(wheelSetup, "wheels", new Object[] { fl, fr, rl, rr });
             AssignArray(absTcs, "wheels", new Object[] { fl, fr, rl, rr });
             Assign(input, "vehicle", drive);
 
